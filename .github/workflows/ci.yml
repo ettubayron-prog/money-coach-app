@@ -1,0 +1,26 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Dummy values so the build can run; nothing here is a real key.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Start a local Supabase (applies supabase/migrations) for the RLS test
+        uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,mailpit
+      - name: Test
+        run: |
+          eval "$(supabase status -o env)"
+          RLS_TEST_URL="$API_URL" RLS_TEST_ANON_KEY="$ANON_KEY" RLS_TEST_SERVICE_KEY="$SERVICE_ROLE_KEY" npm test

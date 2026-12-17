@@ -1,0 +1,179 @@
+// The math behind the dashboard. Plain functions, no database and no imports,
+// so they're easy to read and test. Months are "YYYY-MM", dates are "YYYY-MM-DD".
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export type MonthInfo = { ym: string; start: string; nextStart: string; days: number; label: string };
+
+export function monthInfo(ym: string): MonthInfo {
+  const [y, m] = ym.split("-").map(Number);
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return {
+    ym,
+    start: `${ym}-01`,
+    nextStart: shiftMonth(ym, 1) + "-01",
+    days,
+    label: new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
+  };
+}
+
+// shiftMonth("2026-01", -1) → "2025-12"
+export function shiftMonth(ym: string, by: number): string {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + by, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+// How much of the month has gone by: 0 (not started) … 1 (over).
+// Counts today as a full day, so on the 15th of a 30-day month it's 0.5.
+export function monthProgress(ym: string, today: string): number {
+  const current = today.slice(0, 7);
+  if (ym < current) return 1;
+  if (ym > current) return 0;
+  return Number(today.slice(8, 10)) / monthInfo(ym).days;
+}
+
+export type Pace = "over" | "at risk" | "on track" | "no budget";
+
+// "at risk" = you've used more than 20 percentage points more of the budget
+// than of the month (e.g. 70% spent with only 45% of the month gone).
+export const AT_RISK_POINTS = 0.2;
+
+export function paceOf(spent: number, budget: number, progress: number): Pace {
+  if (budget <= 0) return spent > 0 ? "no budget" : "on track";
+  if (spent > budget) return "over";
+  if (spent / budget - progress > AT_RISK_POINTS) return "at risk";
+  return "on track";
+}
+
+// If you keep spending at the same speed, where the month ends up.
+// Early in the month (first 5 days) a single purchase would blow the
+// projection up, so we wait until there's a bit more to go on.
+export function projectMonthEnd(spent: number, progress: number, daysInMonth: number): number | null {
+  if (progress >= 1) return round2(spent);
+  if (progress * daysInMonth < 5) return null;
+  return round2(spent / progress);
+}
+
+export type Tx = {
+  id: string;
+  date: string;
+  merchant: string;
+  amount: number;
+  type: string;
+  category_id: string | null;
+  account_type: string;
+};
+
+export type CategoryRow = {
+  id: string | null; // null = "Not sorted yet"
+  name: string;
+  budget: number;
+  spent: number;
+  left: number; // negative = over
+  pace: Pace;
+  usedPct: number; // spent / budget, 0…∞ (0 when there's no budget)
+  projection: number | null;
+  top: { id: string; date: string; merchant: string; amount: number }[];
+};
+
+export type MonthSummary = {
+  month: MonthInfo;
+  progress: number;
+  rows: CategoryRow[];
+  spent: number; // all expenses
+  refunds: number; // money back on a credit card (counted as income there)
+  budgetTotal: number;
+  income: number; // deposits into non-credit accounts this month
+  left: number; // income − (spent − refunds)
+  projection: number | null;
+  needsAttention: number; // over + at risk
+};
+
+export function summarizeMonth(input: {
+  ym: string;
+  today: string;
+  categories: { id: string; name: string; monthly_budget: number }[];
+  transactions: Tx[]; // only this month's
+}): MonthSummary {
+  const month = monthInfo(input.ym);
+  const progress = monthProgress(input.ym, input.today);
+  const expenses = input.transactions.filter((t) => t.type === "expense");
+
+  const rowFor = (id: string | null, name: string, budget: number): CategoryRow => {
+    const mine = expenses.filter((t) => t.category_id === id);
+    const spent = round2(mine.reduce((s, t) => s + t.amount, 0));
+    return {
+      id,
+      name,
+      budget,
+      spent,
+      left: round2(budget - spent),
+      pace: paceOf(spent, budget, progress),
+      usedPct: budget > 0 ? spent / budget : 0,
+      projection: projectMonthEnd(spent, progress, month.days),
+      top: [...mine]
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 3)
+        .map(({ id, date, merchant, amount }) => ({ id, date, merchant, amount })),
+    };
+  };
+
+  const rows = input.categories.map((c) => rowFor(c.id, c.name, c.monthly_budget));
+  const known = new Set(input.categories.map((c) => c.id));
+  // Spending without a category (or in one that was deleted) still counts.
+  const unsorted = expenses.filter((t) => !t.category_id || !known.has(t.category_id));
+  if (unsorted.length) {
+    const r = rowFor(null, "Not sorted yet", 0);
+    const spent = round2(unsorted.reduce((s, t) => s + t.amount, 0));
+    rows.push({ ...r, spent, left: -spent, pace: "no budget", top: [...unsorted].sort((a, b) => b.amount - a.amount).slice(0, 3) });
+  }
+
+  // Most over first (in dollars), then the ones closest to their limit.
+  rows.sort((a, b) => a.left - b.left || b.usedPct - a.usedPct);
+
+  const spent = round2(expenses.reduce((s, t) => s + t.amount, 0));
+  const refunds = round2(
+    input.transactions.filter((t) => t.type === "income" && t.account_type === "credit").reduce((s, t) => s + t.amount, 0)
+  );
+  // Income = every deposit into checking/savings/cash (DailyPay, Zelle, logged paychecks…).
+  // Money back on a credit card is a refund, counted separately.
+  const income = round2(input.transactions.filter((t) => t.type === "income" && t.account_type !== "credit").reduce((s, t) => s + t.amount, 0));
+  return {
+    month,
+    progress,
+    rows,
+    spent,
+    refunds,
+    budgetTotal: round2(input.categories.reduce((s, c) => s + c.monthly_budget, 0)),
+    income,
+    left: round2(income - (spent - refunds)),
+    projection: projectMonthEnd(spent, progress, month.days),
+    needsAttention: rows.filter((r) => r.pace === "over" || r.pace === "at risk").length,
+  };
+}
+
+// What you can really spend: never more than the cash left after the card
+// balance and the bills coming soon, even if this month's income says so.
+export function safeToSpend(left: number, cash: number, owed: number, billsSoon: number): number {
+  return Math.round(Math.min(left, cash - owed - billsSoon) * 100) / 100;
+}
+
+export type Bill = { name: string; amount: number; date: string };
+
+// Bills from `from` to `to`: scheduled payments (overdue ones too) plus expected
+// subscription charges that aren't already scheduled (same amount).
+export function billsDue(
+  from: string,
+  to: string,
+  scheduled: { name: string; amount: number; next_due_date: string }[],
+  subs: { merchant: string; amount: number; nextDate: string }[]
+): Bill[] {
+  const due = scheduled.filter((p) => p.next_due_date <= to);
+  return [
+    ...due.map((p) => ({ name: p.name, amount: p.amount, date: p.next_due_date })),
+    ...subs
+      .filter((s) => s.nextDate >= from && s.nextDate <= to && !due.some((p) => Math.abs(p.amount - s.amount) < 1))
+      .map((s) => ({ name: s.merchant, amount: s.amount, date: s.nextDate })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+}
