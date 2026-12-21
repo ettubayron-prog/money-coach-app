@@ -26,7 +26,7 @@ Fake data from `npm run demo:seed`.
 - **One-line entry:** "12 chipotle credit" becomes a categorized transaction.
 - **Import:** Chase CSV, any CSV/Excel with a column mapping preview, or a PDF statement read by Claude. Duplicates are skipped and each import can be undone.
 - **Bank sync:** read-only transactions and balances through Plaid.
-- **Credit and savings goals:** utilization, payoff calculator, rewards math for 14 cards, goal pace checks.
+- **Credit and savings goals:** utilization, payoff calculator, rewards math for 22 cards, goal pace checks.
 - **Email alerts:** payments due, high utilization before the statement closes, and a Sunday report (Vercel cron + Resend).
 
 ## Stack

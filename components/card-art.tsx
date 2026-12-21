@@ -10,7 +10,7 @@ export function CardArt({ card, small }: { card: CatalogCard; small?: boolean })
     >
       <p className={cn("font-semibold uppercase tracking-wide", small ? "text-[9px]" : "text-xs")}>{card.issuer}</p>
       <span className={cn("rounded-sm bg-gradient-to-br from-amber-100 to-amber-400", small ? "h-3 w-4" : "h-7 w-10 rounded-md")} aria-hidden />
-      <p className={cn("font-medium leading-tight", small ? "text-[10px]" : "text-base")}>{card.name.replace(/^(American Express|Capital One|Chase|Discover|Citi) /, "")}</p>
+      <p className={cn("font-medium leading-tight", small ? "text-[10px]" : "text-base")}>{card.name.replace(/^(American Express|Bank of America|Capital One|Chase|Discover|Citi|Wells Fargo) /, "")}</p>
     </div>
   );
 }
