@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/ettubayron-prog/money-coach-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ettubayron-prog/money-coach-app/actions/workflows/ci.yml)
 
-A phone-first budgeting app that imports bank data, sorts spending with Claude and emails you before a bill is due.
+A phone-first budgeting app that imports bank data, sorts spending with Claude and warns me before a bill is due.
 
 ## Why I built it
 
-I built it to see where my own money goes and to catch ways to save, like a student discount on a subscription I already pay for. It is a single-user app, so the screenshots below use fake demo data.
+I built it to see where my own money goes and to catch ways to save, like a student discount on a subscription I already pay for. Screenshots and the demo video are generated automatically from sample data on every push.
 
 ## Screenshots
 
