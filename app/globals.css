@@ -137,3 +137,22 @@
   font-family: var(--font-geist-mono);
   font-variant-numeric: tabular-nums;
 }
+
+/* Every animation here stays under 400ms. */
+@theme {
+  --animate-pop: pop 180ms ease-out backwards;
+  --animate-fade-in: fade-in 200ms ease-out backwards;
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(0.3em); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

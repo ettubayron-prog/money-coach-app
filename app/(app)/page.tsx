@@ -8,7 +8,6 @@ import { billsDue, monthInfo, safeToSpend, shiftMonth, summarizeMonth, type Cate
 import { cardStatus } from "@/lib/card";
 import { loadSubscriptions } from "@/lib/load-subscriptions";
 import { cn } from "@/lib/utils";
-import { Loading } from "@/components/page-header";
 import { overThreeMonths } from "@/lib/budget-suggest";
 import { homeSteps, nextPaycheck } from "@/lib/next-steps";
 import { AutoSync } from "./bank/bank-client";
@@ -18,9 +17,50 @@ export default function HomePage() {
   return (
     <>
       <AutoSync />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<HomeSkeleton />}>
         <Home />
       </Suspense>
+    </>
+  );
+}
+
+// Same blocks, sizes and order as Home, so nothing jumps when the numbers arrive.
+function HomeSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" role="status" data-skeleton>
+      <span className="sr-only">Loading…</span>
+      <div className="flex h-11 items-center">
+        <div className="h-4 w-36 rounded bg-border" />
+      </div>
+      <div className="h-13 w-66 rounded-full bg-muted" />
+      <div className="flex flex-col gap-2">
+        <div className="h-6 w-44 rounded bg-border" />
+        <div className="h-15 w-60 rounded-xl bg-border" />
+        <div className="h-[22px] w-72 rounded bg-border" />
+        <div className="mt-2 h-1.5 rounded-full bg-border" />
+        <div className="h-4 rounded bg-border" />
+      </div>
+      <div className="h-32 rounded-2xl bg-card" />
+      <div className="h-13 rounded-2xl bg-card" />
+      <div className="h-48 rounded-2xl bg-card" />
+    </div>
+  );
+}
+
+// Digits drop in one after another (the last one ends before 400ms). The whole
+// number is in the HTML from the start, and screen readers get it in one piece.
+function PopNumber({ text }: { text: string }) {
+  const step = Math.min(40, 200 / Math.max(1, text.length - 1));
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden>
+        {[...text].map((char, i) => (
+          <span key={i} className="inline-block animate-pop" style={{ animationDelay: `${i * step}ms` }}>
+            {char}
+          </span>
+        ))}
+      </span>
     </>
   );
 }
@@ -85,7 +125,7 @@ async function Home() {
   const reviewNames = [...new Set(review.data!.map((t) => t.merchant))].slice(0, 3).join(", ");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex animate-fade-in flex-col gap-6">
       <header className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{formatLongDay(today)}</p>
         <Link href="/settings" aria-label="Settings" className="-mr-3 flex size-11 items-center justify-center">
@@ -106,7 +146,7 @@ async function Home() {
       <section aria-label="Safe to spend" className="flex flex-col gap-2">
         <p className="text-muted-foreground">{!hasCash ? "Left this month" : safe < 0 ? "You're short this month" : "Safe to spend this month"}</p>
         <p className={cn("text-[60px] leading-none font-semibold tracking-tight tabular-nums", safe < 0 && "text-warning")}>
-          {formatMoney(Math.abs(safe))}
+          <PopNumber text={formatMoney(Math.abs(safe))} />
         </p>
         <p className="text-[15px]">
           {safe > 0 && `${formatMoney(safe / daysLeft)} a day for ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`}

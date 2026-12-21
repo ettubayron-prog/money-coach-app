@@ -17,7 +17,7 @@ export function PageHeader({ title, back, action }: { title: string; back?: stri
 
 export function Loading() {
   return (
-    <div className="flex flex-col gap-3 motion-safe:animate-pulse" role="status">
+    <div className="flex flex-col gap-3" role="status" data-skeleton>
       <span className="sr-only">Loading…</span>
       <div className="h-40 rounded-3xl bg-card" />
       <div className="h-20 rounded-2xl bg-card" />
