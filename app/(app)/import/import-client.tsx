@@ -9,6 +9,7 @@ import { applyMapping, detectColumns, type ColumnMapping, type Detected, type Si
 import { createClient } from "@/lib/supabase/client";
 import { Field} from "@/components/form";
 import { Select } from "@/components/select";
+import { SuccessCheck } from "@/components/success-check";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format";
 import { formatShortDate } from "@/lib/dates";
@@ -78,7 +79,12 @@ export function ImportClient({ accounts, userId }: { accounts: Pick<Account, "id
         <PdfImport accountId={accountId} userId={userId} onPreview={setPending} onMessage={setMessage} />
       )}
 
-      {message && <p role="status" className={message.ok ? "text-sm" : "text-sm text-destructive"}>{message.text}</p>}
+      {message && (
+        <p role={message.ok ? "status" : "alert"} className={cn("text-sm", message.ok ? "flex items-center gap-2" : "animate-shake text-destructive")}>
+          {message.ok && <SuccessCheck />}
+          {message.text}
+        </p>
+      )}
     </div>
   );
 }
@@ -98,6 +104,8 @@ function plural(n: number, word: string) {
 }
 
 // ───────────────────────── CSV / Excel ─────────────────────────
+
+const NOT_A_STATEMENT = "That doesn't look like a bank statement. Download the CSV from your bank (it has date, description and amount columns) and choose that file.";
 
 async function readSheet(file: File): Promise<string[][]> {
   if (/\.xlsx$/i.test(file.name)) {
@@ -148,9 +156,9 @@ function SheetImport({ accountId, accountType, onPreview, onMessage }: {
       setRaw(rows);
       setDetected(d);
       setMapping(d?.mapping ?? null);
-      if (!d) onMessage({ ok: false, text: "Couldn't find date, description and amount columns in this file." });
+      if (!d) onMessage({ ok: false, text: NOT_A_STATEMENT });
     } catch {
-      onMessage({ ok: false, text: "Couldn't read that file. Use a .csv or .xlsx file." });
+      onMessage({ ok: false, text: NOT_A_STATEMENT });
     }
   }
 
@@ -245,7 +253,7 @@ function PdfImport({ accountId, userId, onPreview, onMessage }: {
   async function onFile(file: File | undefined) {
     onMessage(null);
     if (!file) return;
-    if (file.type !== "application/pdf") return onMessage({ ok: false, text: "Choose a PDF file." });
+    if (file.type !== "application/pdf") return onMessage({ ok: false, text: "That isn't a PDF. Download the statement PDF from your bank and choose that file." });
     if (file.size > 20 * 1024 * 1024) return onMessage({ ok: false, text: "That PDF is over 20 MB." });
 
     // Upload straight to your private folder in Supabase Storage.

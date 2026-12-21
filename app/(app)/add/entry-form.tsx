@@ -87,7 +87,7 @@ export function EntryForm(props: {
       <Button type="submit" disabled={pending} className="h-12 bg-foreground text-base text-background hover:bg-foreground/90">
         {pending ? "Saving…" : "Save"}
       </Button>
-      <FormMessage state={state} />
+      <FormMessage state={state} check />
     </form>
   );
 }

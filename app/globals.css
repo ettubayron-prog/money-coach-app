@@ -142,11 +142,20 @@
 @theme {
   --animate-pop: pop 180ms ease-out backwards;
   --animate-fade-in: fade-in 200ms ease-out backwards;
+  --animate-shake: shake 300ms ease-in-out;
+  --animate-draw: draw 350ms ease-out backwards;
   @keyframes pop {
     from { opacity: 0; transform: translateY(0.3em); }
   }
   @keyframes fade-in {
     from { opacity: 0; }
+  }
+  @keyframes shake {
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: 1; }
   }
 }
 

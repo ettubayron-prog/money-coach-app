@@ -6,6 +6,7 @@ import { setAlwaysAsk } from "./ask-actions";
 import { CategoryPicker } from "../transactions/category-picker";
 import { SplitEditor } from "@/components/split-editor";
 import { FormMessage } from "@/components/form";
+import { SuccessCheck } from "@/components/success-check";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
@@ -25,7 +26,7 @@ export function QuickEntryForm({ categories }: { categories: { id: string; name:
             {pending ? "…" : "Go"}
           </Button>
         </div>
-        {!saved && <FormMessage state={state} />}
+        {!saved && <FormMessage state={state} check />}
       </form>
       {saved && <SavedCard key={saved.id} saved={saved} message={state!.message} categories={categories} onDone={() => setDismissed(saved.id)} />}
     </div>
@@ -51,7 +52,7 @@ function SavedCard({ saved, message, categories, onDone }: {
           </div>
           <p className="text-2xl font-semibold tabular-nums">{formatMoney(saved.amount)}</p>
         </div>
-        <p role="status" className="text-sm text-muted-foreground">{message}</p>
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><SuccessCheck />{message}</p>
         {saved.type === "expense" && (
           <>
             <CategoryPicker transactionId={saved.id} value={saved.categoryId} categories={categories} label={saved.merchant} />
