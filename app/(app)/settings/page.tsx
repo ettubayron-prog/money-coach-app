@@ -6,11 +6,15 @@ import { shiftMonth } from "@/lib/budget";
 import { emailConfigured } from "@/lib/email";
 import { PageHeader, Loading } from "@/components/page-header";
 import { EmailTools, SettingsForm } from "./settings-forms";
+import { ThemeToggle } from "./theme-toggle";
 
 export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" back="/more" />
+      <div className="mb-6">
+        <ThemeToggle />
+      </div>
       <Suspense fallback={<Loading />}>
         <Settings />
       </Suspense>

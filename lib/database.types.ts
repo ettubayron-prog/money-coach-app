@@ -235,7 +235,7 @@ export type Database = {
       }
       categorization_rules: {
         Row: {
-          category_id: string
+          category_id: string | null
           created_at: string
           id: string
           text_pattern: string
@@ -243,7 +243,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
-          category_id: string
+          category_id: string | null
           created_at?: string
           id?: string
           text_pattern: string
@@ -251,7 +251,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
-          category_id?: string
+          category_id?: string | null
           created_at?: string
           id?: string
           text_pattern?: string
@@ -494,6 +494,45 @@ export type Database = {
           },
         ]
       }
+      transaction_splits: {
+        Row: {
+          amount: number
+          category_id: string | null
+          id: string
+          transaction_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          category_id?: string | null
+          id?: string
+          transaction_id: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          category_id?: string | null
+          id?: string
+          transaction_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_splits_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transaction_splits_transaction_id_user_id_fkey"
+            columns: ["transaction_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           account_id: string
@@ -507,6 +546,7 @@ export type Database = {
           merchant: string
           needs_review: boolean
           original_description: string
+          plaid_transaction_id: string | null
           type: string
           unique_hash: string
           user_id: string
@@ -523,6 +563,7 @@ export type Database = {
           merchant: string
           needs_review?: boolean
           original_description: string
+          plaid_transaction_id?: string | null
           type: string
           unique_hash: string
           user_id?: string
@@ -539,6 +580,7 @@ export type Database = {
           merchant?: string
           needs_review?: boolean
           original_description?: string
+          plaid_transaction_id?: string | null
           type?: string
           unique_hash?: string
           user_id?: string
@@ -608,6 +650,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      commit_import: {
+        Args: { p_import: Json; p_rows: Json }
+        Returns: string
+      }
+      set_splits: {
+        Args: { p_splits: Json; p_transaction_id: string }
+        Returns: undefined
+      }
       seed_user_defaults: { Args: { uid: string }; Returns: undefined }
     }
     Enums: {

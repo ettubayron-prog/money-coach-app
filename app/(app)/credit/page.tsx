@@ -2,11 +2,12 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, fieldClass } from "@/components/form";
+import { fieldClass } from "@/components/form";
+import { Select } from "@/components/select";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/format";
 import { addDays, formatShortDate, todayNY } from "@/lib/dates";
-import { shiftMonth } from "@/lib/budget";
+import { shiftMonth, splitLines } from "@/lib/budget";
 import { cardStatus, daysBetween } from "@/lib/card";
 import { nextSteps, readiness, yearlyRewards, type Check } from "@/lib/credit";
 import { cn } from "@/lib/utils";
@@ -42,7 +43,7 @@ async function Credit() {
     supabase.from("accounts").select("*").eq("type", "credit").order("created_at"),
     supabase.from("categories").select("id, name").order("sort_order"),
     // The last 3 full months of spending, for the rewards math.
-    supabase.from("transactions").select("date, amount, category_id, merchant").eq("type", "expense").gte("date", `${firstMonth}-01`).lt("date", `${today.slice(0, 7)}-01`).limit(5000),
+    supabase.from("transactions").select("date, amount, category_id, merchant, splits:transaction_splits(category_id, amount)").eq("type", "expense").gte("date", `${firstMonth}-01`).lt("date", `${today.slice(0, 7)}-01`).limit(5000),
     supabase.from("transactions").select("account_id, date, amount").eq("type", "transfer").gte("date", addDays(today, -70)),
   ]);
   for (const r of [scores, profiles, reminders, settings, cards, categories, expenses, transfers]) if (r.error) throw r.error;
@@ -86,8 +87,9 @@ async function Credit() {
 
   // Average spending per category per month (months with any spending).
   const monthsUsed = new Set(expenses.data!.map((t) => t.date.slice(0, 7))).size || 1;
+  const lines = splitLines(expenses.data!);
   const perMonth = new Map<string | null, number>();
-  for (const t of expenses.data!) perMonth.set(t.category_id, (perMonth.get(t.category_id) ?? 0) + t.amount / monthsUsed);
+  for (const t of lines) perMonth.set(t.category_id, (perMonth.get(t.category_id) ?? 0) + t.amount / monthsUsed);
   const catName = (id: string | null) => categories.data!.find((c) => c.id === id)?.name ?? "Not sorted";
   const asProfile = (p: NonNullable<typeof profiles.data>[number]) => ({
     name: p.name,
@@ -105,7 +107,7 @@ async function Credit() {
   };
   const spendByKind: Record<Kind, number> = { dining: 0, groceries: 0, other: 0 };
   const merchantYearly = new Map<string, number>();
-  for (const t of expenses.data!) {
+  for (const t of lines) {
     spendByKind[kindOf(t.category_id)] += (t.amount * 12) / monthsUsed;
     merchantYearly.set(t.merchant, (merchantYearly.get(t.merchant) ?? 0) + (t.amount * 12) / monthsUsed);
   }
@@ -129,9 +131,9 @@ async function Credit() {
   const later = reach < 4 ? bestForSpending(spendByKind, merchantYearly, 4, (reach + 1) as Stage).find((x) => x.fit.net > (myNet ?? 0)) : undefined;
   const byStage = [...CATALOG].sort((a, b) => a.stage - b.stage || a.name.localeCompare(b.name));
   const VERDICT = {
-    good: { label: "Looks like a good fit", tone: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
-    maybe: { label: "So-so for you right now", tone: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300" },
-    no: { label: "Not worth it at your spending today", tone: "bg-destructive/10 text-destructive" },
+    good: { label: "Looks like a good fit", tone: "bg-muted text-foreground" },
+    maybe: { label: "So-so for you right now", tone: "bg-warning-bg text-warning" },
+    no: { label: "Not worth it at your spending today", tone: "bg-warning-bg text-warning" },
   } as const;
 
   return (
@@ -143,7 +145,7 @@ async function Credit() {
         ) : (
           <>
           {now.length === 0 && (
-            <p className="rounded-2xl bg-card p-4 text-sm shadow-sm ring-2 ring-primary">
+            <p className="rounded-2xl bg-card p-4 text-sm shadow-sm ring-2 ring-foreground">
               <strong>Keep {myName}.</strong> No card at your step would give you more on your spending
               {myNet !== null && ` (about ${formatMoney(myNet)} a year)`}.
             </p>
@@ -152,14 +154,14 @@ async function Credit() {
             {[...now, ...(later ? [later] : [])].map(({ card: c, fit: f }) => {
               const isLater = c === later?.card;
               return (
-                <li key={c.id} className={cn("flex flex-col gap-4 rounded-3xl bg-card p-4 shadow-sm", c === now[0]?.card && "ring-2 ring-primary")}>
+                <li key={c.id} className={cn("flex flex-col gap-4 rounded-3xl bg-card p-4 shadow-sm", c === now[0]?.card && "ring-2 ring-foreground")}>
                   <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                     {isLater ? "Later, not yet" : c === now[0]?.card ? "Best for you now" : f.net === now[0]?.fit.net ? "Tied for first" : "Also good"}
                   </p>
                   <div className={c === now[0]?.card ? "" : "mx-auto w-4/5"}><CardArt card={c} /></div>
                   <div className="flex items-end justify-between gap-3">
                     <p className="text-base font-medium leading-tight">{c.name}</p>
-                    <p className="shrink-0 text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    <p className="shrink-0 text-2xl font-semibold tabular-nums text-positive">
                       +{formatMoney(f.net)}<span className="text-xs font-normal text-muted-foreground"> /yr</span>
                     </p>
                   </div>
@@ -191,7 +193,7 @@ async function Credit() {
         {goalCard && <CardArt card={goalCard} />}
         <form action={setGoal} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
           {byStage.map((c) => (
-            <button key={c.id} type="submit" name="card" value={c.id} aria-pressed={c.id === goalCard?.id} aria-label={`Make ${c.name} my goal`} className={cn("w-28 shrink-0 rounded-xl border-2 p-0.5", c.id === goalCard?.id ? "border-primary" : "border-transparent")}>
+            <button key={c.id} type="submit" name="card" value={c.id} aria-pressed={c.id === goalCard?.id} aria-label={`Make ${c.name} my goal`} className={cn("w-28 shrink-0 rounded-xl border-2 p-0.5", c.id === goalCard?.id ? "border-foreground" : "border-transparent")}>
               <CardArt card={c} small />
             </button>
           ))}
@@ -206,7 +208,7 @@ async function Credit() {
             {goalCard.annualFee ? <>It costs <strong>{formatMoney(goalCard.annualFee)}</strong> a year.</> : <>It costs <strong>nothing</strong> a year.</>}{" "}
             With how you spend, you&apos;d get back <strong>{formatMoney(fit.pointsValue + fit.creditsValue)}</strong>.
           </p>
-          <p className={cn("text-3xl font-semibold tabular-nums", fit.net < 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-400")}>
+          <p className={cn("text-3xl font-semibold tabular-nums", fit.net < 0 ? "text-warning" : "text-positive")}>
             {fit.net < 0 ? `You'd lose ${formatMoney(-fit.net)}` : `You'd come out ${formatMoney(fit.net)} ahead`}
             <span className="block text-sm font-normal text-muted-foreground">per year, if you pay the full balance every month</span>
           </p>
@@ -262,9 +264,9 @@ async function Credit() {
               const needs = isGoal ? [] : beforeMovingOn(stage, have);
               const options = CATALOG.filter((c) => c.stage === stage && c.id !== goalCard.id);
               return (
-                <li key={stage} className={cn("flex flex-col gap-2 rounded-2xl bg-card p-4 shadow-sm", isHere && "ring-2 ring-primary")}>
+                <li key={stage} className={cn("flex flex-col gap-2 rounded-2xl bg-card p-4 shadow-sm", isHere && "ring-2 ring-foreground")}>
                   <div className="flex items-center gap-3">
-                    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", passed || isHere ? "bg-primary text-primary-foreground" : "bg-muted")}>
+                    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold", passed || isHere ? "bg-foreground text-background" : "bg-muted")}>
                       {passed ? "✓" : i + 1}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -278,7 +280,7 @@ async function Credit() {
                       <ul className="flex flex-col gap-1 text-sm">
                         {needs.map((n) => (
                           <li key={n.label} className={cn("flex gap-2", n.ok !== true && "text-muted-foreground")}>
-                            <span className={cn("w-4 shrink-0 text-center", n.ok === true && "text-emerald-700 dark:text-emerald-400")} aria-label={n.ok === true ? "Done" : n.ok === false ? "Not yet" : "Unknown"}>
+                            <span className={cn("w-4 shrink-0 text-center", n.ok === true && "text-positive")} aria-label={n.ok === true ? "Done" : n.ok === false ? "Not yet" : "Unknown"}>
                               {n.ok === true ? "✓" : n.ok === false ? "○" : "?"}
                             </span>
                             {n.label}
@@ -329,7 +331,7 @@ async function Credit() {
                   <td className="py-2">{c.name}</td>
                   <td className="pl-2 text-right tabular-nums">${c.annualFee}</td>
                   <td className="pl-2 text-right tabular-nums">{formatMoney(f.pointsValue + f.creditsValue)}</td>
-                  <td className={cn("pl-2 text-right font-medium tabular-nums", f.net < 0 && "text-destructive")}>{formatMoney(f.net)}</td>
+                  <td className={cn("pl-2 text-right font-medium tabular-nums", f.net < 0 && "text-warning")}>{formatMoney(f.net)}</td>
                 </tr>
               );
             })}
@@ -350,12 +352,12 @@ async function Credit() {
             {card && (
               <form action={setCurrent} className="flex flex-col gap-2 rounded-2xl bg-muted px-3 py-3">
                 <label htmlFor="current_card" className="text-sm font-medium">Which card do you have, and since when?</label>
-                <NativeSelect id="current_card" name="card" defaultValue={myCard?.id ?? ""}>
+                <Select id="current_card" name="card" defaultValue={myCard?.id ?? ""}>
                   <option value="">Another card</option>
                   {CATALOG.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
-                </NativeSelect>
+                </Select>
                 <div className="flex gap-2">
                   <Input name="opened_on" type="date" max={today} defaultValue={oldestOpened ?? ""} required aria-label="Opened on" className={fieldClass} />
                   <Button type="submit" variant="outline" className="h-11">Save</Button>
@@ -373,7 +375,7 @@ async function Credit() {
                     <p className="text-sm font-medium">{x.title}</p>
                     <p className="text-xs text-muted-foreground">{x.detail}</p>
                     {x.when && (
-                      <p className={cn("text-xs", x.urgent ? "font-medium text-destructive" : "text-muted-foreground")}>
+                      <p className={cn("text-xs", x.urgent ? "font-medium text-warning" : "text-muted-foreground")}>
                         {formatShortDate(x.when)} · {daysBetween(today, x.when) <= 0 ? "now" : `in ${daysBetween(today, x.when)} days`}
                       </p>
                     )}
@@ -396,7 +398,7 @@ async function Credit() {
               {formatShortDate(latest.scored_on)}
               {latest.source && ` · ${latest.source}`}
               {previous && (
-                <span className={cn("ml-1 font-medium", latest.score < previous.score ? "text-destructive" : "text-foreground")}>
+                <span className={cn("ml-1 font-medium", latest.score < previous.score ? "text-warning" : "text-foreground")}>
                   {latest.score >= previous.score ? "+" : ""}
                   {latest.score - previous.score} since {formatShortDate(previous.scored_on)}
                 </span>
@@ -409,7 +411,7 @@ async function Credit() {
         {latest && s.credit_target_score && (
           <div className="flex flex-col gap-1.5">
             <div className="h-3 rounded-full bg-muted" aria-hidden>
-              <div className="h-3 rounded-full bg-primary" style={{ width: `${Math.min(100, ((latest.score - 300) / (s.credit_target_score - 300 || 1)) * 100)}%` }} />
+              <div className="h-3 rounded-full bg-foreground" style={{ width: `${Math.min(100, ((latest.score - 300) / (s.credit_target_score - 300 || 1)) * 100)}%` }} />
             </div>
             <p className="text-sm text-muted-foreground">
               {latest.score >= s.credit_target_score ? `You reached your target of ${s.credit_target_score}.` : `${s.credit_target_score - latest.score} points to your target of ${s.credit_target_score}.`}
@@ -461,14 +463,14 @@ async function Credit() {
                   </div>
                   <p className="text-sm tabular-nums">
                     On my spending: {formatMoney(r.back)} back − {formatMoney(r.fee)} fee ={" "}
-                    <span className={cn("font-semibold", r.net < 0 && "text-destructive")}>{formatMoney(r.net)} a year</span>
+                    <span className={cn("font-semibold", r.net < 0 && "text-warning")}>{formatMoney(r.net)} a year</span>
                     {vsCurrent !== null && (
-                      <span className={cn("block text-xs", vsCurrent < 0 ? "text-destructive" : "text-muted-foreground")}>
+                      <span className={cn("block text-xs", vsCurrent < 0 ? "text-warning" : "text-muted-foreground")}>
                         {vsCurrent >= 0 ? `${formatMoney(vsCurrent)} more` : `${formatMoney(-vsCurrent)} less`} than my card now
                       </span>
                     )}
                   </p>
-                  <p className={cn("text-xs", stale ? "text-destructive" : "text-muted-foreground")}>
+                  <p className={cn("text-xs", stale ? "text-warning" : "text-muted-foreground")}>
                     {p.verified_on ? `Details checked ${formatShortDate(p.verified_on)}` : "Details not dated"}
                     {stale && " · over 90 days ago, check again: terms change"}
                     {p.url && (
@@ -535,7 +537,7 @@ function CheckRow({ check: c }: { check: Check }) {
       <span
         className={cn(
           "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-          c.ok === true ? "bg-foreground text-background" : c.ok === false ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"
+          c.ok === true ? "bg-foreground text-background" : c.ok === false ? "bg-warning-bg text-warning" : "bg-muted text-muted-foreground"
         )}
         aria-label={c.ok === true ? "Done" : c.ok === false ? "Not yet" : "Unknown"}
       >

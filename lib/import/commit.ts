@@ -35,6 +35,10 @@ export function classify(row: ImportRow): TxType {
   return INCOMING_TRANSFER.test(row.description) ? "transfer" : "income";
 }
 
+export function merchantOf(type: TxType, description: string): string {
+  return type === "income" && PAYROLL_DEPOSIT.test(description) ? "Paycheck" : cleanMerchant(description);
+}
+
 // Works out what each row is and whether it's already in the database.
 // Always run on the server, so the browser can't skip duplicate checks.
 export async function previewImport(supabase: Client, accountId: string, input: ImportRow[]): Promise<PreviewRow[]> {
@@ -84,8 +88,8 @@ export async function previewImport(supabase: Client, accountId: string, input: 
   }
 
   return hashed.map((h) => {
-    const merchant = h.type === "income" && PAYROLL_DEPOSIT.test(h.description) ? "Paycheck" : cleanMerchant(h.description);
-    const base = { date: h.date, description: h.description, amount: h.amount, type: h.type, unique_hash: h.unique_hash, merchant };
+    const merchant = merchantOf(h.type, h.description);
+    const base = { date: h.date, description: h.description, amount: h.amount, type: h.type, unique_hash: h.unique_hash, merchant, plaid_transaction_id: h.plaid_transaction_id };
     if (existing.has(h.unique_hash)) return { ...base, status: "duplicate" as const };
 
     // Exact match first: same type and amount within 3 days.
@@ -120,41 +124,22 @@ export async function commitImport(
   const preview = await previewImport(supabase, input.accountId, input.rows);
   const toSave = preview.filter((r) => r.status === "new" || (input.includeLogged && r.status === "logged"));
 
-  let importId = input.importId;
-  if (!importId) {
-    const { data, error } = await supabase
-      .from("imports")
-      .insert({ account_id: input.accountId, kind: input.kind, file_name: input.fileName, status: "preview" })
-      .select("id")
-      .single();
-    if (error) throw error;
-    importId = data.id;
-  }
-
-  if (toSave.length) {
-    const { error } = await supabase.from("transactions").upsert(
-      toSave.map((r) => ({
-        account_id: input.accountId,
-        date: r.date,
-        amount: r.amount,
-        type: r.type,
-        original_description: r.description,
-        merchant: r.merchant,
-        // Expenses start "waiting"; sortTransactions below sorts them right away.
-        needs_review: r.type === "expense",
-        unique_hash: r.unique_hash,
-        import_id: importId,
-      })),
-      { onConflict: "user_id,unique_hash", ignoreDuplicates: true }
-    );
-    if (error) throw error;
-  }
-
-  const { error: statusError } = await supabase
-    .from("imports")
-    .update({ status: "saved", transactions_detected: preview.length, account_id: input.accountId })
-    .eq("id", importId);
-  if (statusError) throw statusError;
+  // One database call, so a bad row can't leave half an import behind.
+  const { data: importId, error } = await supabase.rpc("commit_import", {
+    p_import: { id: input.importId ?? null, account_id: input.accountId, kind: input.kind, file_name: input.fileName, detected: preview.length },
+    p_rows: toSave.map((r) => ({
+      date: r.date,
+      amount: r.amount,
+      type: r.type,
+      original_description: r.description,
+      merchant: r.merchant,
+      // Expenses start "waiting"; sortTransactions below sorts them right away.
+      needs_review: r.type === "expense",
+      unique_hash: r.unique_hash,
+      plaid_transaction_id: r.plaid_transaction_id ?? null,
+    })),
+  });
+  if (error) throw error;
 
   // A skipped deposit that matched an *estimated* paycheck: the bank amount
   // is your real take-home, so it replaces the estimate.

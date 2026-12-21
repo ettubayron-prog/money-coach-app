@@ -19,27 +19,28 @@ export function PayoffCalculator({ balance }: { balance: number }) {
     </Field>
   );
   return (
-    <details className="rounded-2xl bg-card p-4 shadow-sm">
-      <summary className="cursor-pointer text-sm font-medium">What if I don&apos;t pay it all?</summary>
-      <div className="mt-3 flex flex-col gap-3">
-        <div className="grid grid-cols-3 gap-2">
+    <div className="flex flex-col gap-2">
+      <h2 className="section-label">Pay it off</h2>
+      <div className="flex flex-col gap-3 rounded-2xl bg-card p-4">
+        {input("payment", "If I pay each month", "25")}
+        <div className="grid grid-cols-2 gap-2">
           {input("balance", "I owe", "200")}
           {input("apr", "APR %", "28")}
-          {input("payment", "Per month", "25")}
         </div>
-        <p className="text-sm" role="status">
+        <div role="status">
           {!ready ? (
-            <span className="text-muted-foreground">Your APR is on your card statement.</span>
+            <p className="text-sm text-muted-foreground">Your APR is on your card statement.</p>
           ) : r ? (
-            <>
-              Paid off in <strong>{r.months} {r.months === 1 ? "month" : "months"}</strong>, with <strong>{formatMoney(r.interest)}</strong> in interest.
-            </>
+            <dl className="flex flex-col gap-1 text-[15px]">
+              <div className="flex justify-between"><dt className="text-muted-foreground">Paid off in</dt><dd>{r.months} {r.months === 1 ? "month" : "months"}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted-foreground">Interest</dt><dd className="amount">{formatMoney(r.interest)}</dd></div>
+            </dl>
           ) : (
-            <span className="text-destructive">That payment doesn&apos;t cover the interest, so it would never be paid off.</span>
+            <p className="text-sm text-warning">That payment doesn&apos;t cover the interest, so it would never be paid off.</p>
           )}
-        </p>
+        </div>
         <p className="text-xs text-muted-foreground">An estimate with no new purchases. Banks count interest by day, so theirs differs a little.</p>
       </div>
-    </details>
+    </div>
   );
 }

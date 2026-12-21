@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import { addPayment } from "./actions";
-import { Field, FormMessage, NativeSelect, fieldClass, type ActionState } from "@/components/form";
+import { Field, FormMessage, fieldClass, type ActionState } from "@/components/form";
+import { Select } from "@/components/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -19,11 +20,11 @@ export function PaymentForm({ accounts, today }: { accounts: { id: string; name:
           <Input id="pay_amount" name="amount" type="number" min="0.01" step="0.01" inputMode="decimal" required className={fieldClass} />
         </Field>
         <Field label="Repeats" htmlFor="pay_freq">
-          <NativeSelect id="pay_freq" name="frequency" defaultValue="monthly">
+          <Select id="pay_freq" name="frequency" defaultValue="monthly">
             <option value="monthly">Every month</option>
             <option value="yearly">Every year</option>
             <option value="once">Just once</option>
-          </NativeSelect>
+          </Select>
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -31,14 +32,14 @@ export function PaymentForm({ accounts, today }: { accounts: { id: string; name:
           <Input id="pay_date" name="next_due_date" type="date" defaultValue={today} required className={fieldClass} />
         </Field>
         <Field label="Paid from" htmlFor="pay_account">
-          <NativeSelect id="pay_account" name="account_id" defaultValue={accounts[0]?.id ?? ""}>
+          <Select id="pay_account" name="account_id" defaultValue={accounts[0]?.id ?? ""}>
             <option value="">Not sure</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
         </Field>
       </div>
       <Button type="submit" disabled={pending} className="h-11 text-base">

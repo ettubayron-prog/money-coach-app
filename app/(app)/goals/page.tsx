@@ -41,14 +41,21 @@ async function Goals() {
       {open.length > 0 && (
         // Pace check for all goals together vs what you usually have left.
         <section className="flex flex-col gap-3 rounded-2xl bg-card shadow-sm p-4">
-          <p className="text-sm text-muted-foreground">Needed per month</p>
-          <p className="text-4xl font-semibold tabular-nums">{formatMoney(neededPerMonth)}</p>
-          <p className="-mt-2 text-sm text-muted-foreground tabular-nums">{formatMoney(neededPerPaycheck)} per paycheck</p>
-          {history.avgLeft !== null && (
-            <p className="text-sm text-muted-foreground tabular-nums">
-              You keep {formatMoney(history.avgLeft)} a month ·{" "}
+          <p className="text-sm">
+            Your goals need <span className="font-semibold tabular-nums">{formatMoney(neededPerMonth)}</span> a month, about{" "}
+            <span className="font-semibold tabular-nums">{formatMoney(neededPerPaycheck)}</span> from each paycheck.
+          </p>
+          {history.avgLeft === null ? (
+            <p className="text-sm text-muted-foreground">After a full month of data, you&apos;ll see if that fits.</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              In the last {history.months.length === 1 ? "month" : `${history.months.length} months`} you had{" "}
+              <span className={cn("font-medium tabular-nums", history.avgLeft < 0 ? "text-warning" : "text-foreground")}>
+                {formatMoney(history.avgLeft)}
+              </span>{" "}
+              left a month after spending.{" "}
               {gap !== null && gap > 0 ? (
-                <span className="font-medium text-destructive">{formatMoney(gap)} short</span>
+                <span className="font-medium text-warning">That&apos;s {formatMoney(gap)} a month short.</span>
               ) : (
                 <span className="font-medium text-foreground">covered</span>
               )}
@@ -89,8 +96,8 @@ async function Goals() {
                 </p>
               )}
               {plan.status === "behind" && (
-                <p className="text-xs text-destructive">
-                  {formatMoney(plan.behindBy)} behind pace
+                <p className="text-xs text-warning">
+                  {formatMoney(plan.behindBy)} behind where a steady pace would be today.
                 </p>
               )}
               {plan.status !== "done" && <AddMoneyForm goalId={g.id} perPaycheck={plan.perPaycheck} />}
@@ -110,7 +117,7 @@ function StatusBadge({ plan }: { plan: GoalPlan }) {
     <span
       className={cn(
         "shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium",
-        plan.status === "behind" || plan.status === "past due" ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"
+        plan.status === "behind" || plan.status === "past due" ? "bg-warning-bg text-warning" : "bg-muted text-muted-foreground"
       )}
     >
       {label}

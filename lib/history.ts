@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import { monthInfo, shiftMonth } from "./budget";
+import { monthInfo, shiftMonth, splitLines } from "./budget";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -23,7 +23,7 @@ export async function recentHistory(supabase: SupabaseClient<Database>, today: s
   const [txs, categories] = await Promise.all([
     supabase
       .from("transactions")
-      .select("date, merchant, amount, type, category_id, is_recurring, accounts(type)")
+      .select("date, merchant, amount, type, category_id, is_recurring, accounts(type), splits:transaction_splits(category_id, amount)")
       .gte("date", start)
       .lt("date", end)
       .neq("type", "transfer")
@@ -58,7 +58,7 @@ export async function recentHistory(supabase: SupabaseClient<Database>, today: s
     categories: categories.data.map((c) => ({
       name: c.name,
       budget: c.monthly_budget,
-      avgSpent: round2(expenses.filter((t) => t.category_id === c.id).reduce((s, t) => s + t.amount, 0) / n),
+      avgSpent: round2(splitLines(expenses).filter((t) => t.category_id === c.id).reduce((s, t) => s + t.amount, 0) / n),
     })),
     merchants: [...perMerchant]
       .map(([merchant, m]) => ({ merchant, perMonth: round2(m.total / n), recurring: m.recurring }))

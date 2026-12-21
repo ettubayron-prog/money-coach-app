@@ -62,7 +62,7 @@ async function Ideas() {
             {ideas.map((idea, i) => (
               <li key={i} className="flex flex-col gap-1 p-3">
                 <div className="flex items-baseline gap-2">
-                  <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium", idea.kind === "fee" || idea.kind === "budget" ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground")}>
+                  <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium", idea.kind === "fee" || idea.kind === "budget" ? "bg-warning-bg text-warning" : "bg-muted text-muted-foreground")}>
                     {KIND_LABEL[idea.kind]}
                   </span>
                   <p className="min-w-0 flex-1 text-sm font-medium">{idea.title}</p>
@@ -168,7 +168,7 @@ async function Ideas() {
                 {o.merchant}: {o.offer} · {formatMoney(o.monthlyPrice)}/mo
               </p>
               <p className="text-xs text-muted-foreground">{o.requirement}</p>
-              <p className={cn("text-xs", isStale(o, today) ? "text-destructive" : "text-muted-foreground")}>
+              <p className={cn("text-xs", isStale(o, today) ? "text-warning" : "text-muted-foreground")}>
                 Checked {formatShortDate(o.verifiedOn)}
                 {isStale(o, today) && ` · more than ${STALE_AFTER_DAYS} days ago, recheck before trusting it`} ·{" "}
                 <a href={o.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">

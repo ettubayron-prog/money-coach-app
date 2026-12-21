@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Money",
     start_url: "/",
     display: "standalone",
-    background_color: "#fbf5ea",
-    theme_color: "#fbf5ea",
+    background_color: "#F7F6F2",
+    theme_color: "#F7F6F2",
     icons: [{ src: "/icon", sizes: "512x512", type: "image/png" }],
   };
 }

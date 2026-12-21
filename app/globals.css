@@ -25,6 +25,11 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-divider: var(--divider);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-bar: var(--warning-bar);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -41,36 +46,46 @@
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Cards are flat with a 14px corner. */
+  --radius-2xl: 14px;
+  --radius-3xl: 14px;
+  --radius-4xl: 14px;
+  --shadow-sm: 0 0 #0000;
 }
 
 :root {
-  --background: oklch(0.975 0.022 80);
-  --foreground: oklch(0.26 0.035 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.26 0.035 60);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.26 0.035 60);
-  --primary: oklch(0.74 0.15 58);
-  --primary-foreground: oklch(0.22 0.04 55);
-  --secondary: oklch(0.94 0.035 80);
-  --secondary-foreground: oklch(0.26 0.035 60);
-  --muted: oklch(0.94 0.03 80);
-  --muted-foreground: oklch(0.5 0.035 65);
-  --accent: oklch(0.94 0.035 80);
-  --accent-foreground: oklch(0.26 0.035 60);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.03 80);
-  --input: oklch(0.9 0.03 80);
-  --ring: oklch(0.74 0.15 58);
-  --chart-1: oklch(0.74 0.15 58);
-  --chart-2: oklch(0.65 0.14 150);
-  --chart-3: oklch(0.65 0.13 235);
-  --chart-4: oklch(0.6 0.2 25);
-  --chart-5: oklch(0.55 0.15 300);
-  --radius: 1rem;
+  /* One line per color: light first, dark second. Settings can force either. */
+  color-scheme: light dark;
+  --background: light-dark(#F7F6F2, #0E0F11);
+  --foreground: light-dark(#16181A, #F2F3F5);
+  --card: light-dark(#FFFFFF, #17191C);
+  --card-foreground: light-dark(#16181A, #F2F3F5);
+  --popover: light-dark(#FFFFFF, #17191C);
+  --popover-foreground: light-dark(#16181A, #F2F3F5);
+  /* Accent: only primary actions and the active tab. */
+  --primary: light-dark(#1F5F46, #4FA37E);
+  --primary-foreground: light-dark(#FFFFFF, #0E0F11);
+  --secondary: light-dark(#EEECE6, #23262A);
+  --secondary-foreground: light-dark(#16181A, #F2F3F5);
+  --muted: light-dark(#EEECE6, #23262A);
+  --muted-foreground: light-dark(#5F6368, #9AA0A6);
+  --accent: light-dark(#EEECE6, #23262A);
+  --accent-foreground: light-dark(#16181A, #F2F3F5);
+  --destructive: light-dark(#B3261E, #FF8A80);
+  --border: light-dark(#E4E2DC, #2E3237);
+  --divider: light-dark(#EEECE6, #23262A);
+  --input: light-dark(#E4E2DC, #2E3237);
+  --ring: light-dark(#1F5F46, #4FA37E);
+  --positive: light-dark(#1E6B45, #6BC59B);
+  --warning: light-dark(#8A5100, #F2C173);
+  --warning-bg: light-dark(#FBF1DC, #33270F);
+  --warning-bar: light-dark(#B26A00, #D9952E);
+  --chart-1: light-dark(#16181A, #F2F3F5);
+  --chart-2: light-dark(#1E6B45, #6BC59B);
+  --chart-3: light-dark(#5F6368, #9AA0A6);
+  --chart-4: light-dark(#B26A00, #D9952E);
+  --chart-5: light-dark(#B3261E, #FF8A80);
+  --radius: 0.75rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -81,26 +96,11 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* Follows the phone's setting. Same warm style at night. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: oklch(0.18 0.015 65);
-    --foreground: oklch(0.95 0.015 80);
-    --card: oklch(0.235 0.018 65);
-    --card-foreground: oklch(0.95 0.015 80);
-    --popover: oklch(0.235 0.018 65);
-    --popover-foreground: oklch(0.95 0.015 80);
-    --secondary: oklch(0.3 0.022 65);
-    --secondary-foreground: oklch(0.95 0.015 80);
-    --muted: oklch(0.3 0.022 65);
-    --muted-foreground: oklch(0.73 0.025 75);
-    --accent: oklch(0.3 0.022 65);
-    --accent-foreground: oklch(0.95 0.015 80);
-    --destructive: oklch(0.72 0.18 25);
-    --border: oklch(0.33 0.022 65);
-    --input: oklch(0.37 0.022 65);
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @layer base {
@@ -113,4 +113,27 @@
   html {
     @apply font-sans;
   }
+  /* Lists inside cards: 1px dividers in the lighter line color. */
+  .divide-y > :not(:last-child) {
+    border-color: var(--divider);
+  }
+}
+
+/* Type scale: titles 28px, hero 60px, rows 15px; money in lists is monospaced. */
+@utility screen-title {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility section-label {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
+}
+@utility amount {
+  font-family: var(--font-geist-mono);
+  font-variant-numeric: tabular-nums;
 }

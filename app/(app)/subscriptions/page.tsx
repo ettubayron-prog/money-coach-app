@@ -59,7 +59,7 @@ async function List() {
                   </span>
                 </p>
                 {s.priceUp && (
-                  <p className="text-xs text-destructive">
+                  <p className="text-xs text-warning">
                     Went up from {formatMoney(s.priceUp.from)} to {formatMoney(s.priceUp.to)}
                   </p>
                 )}

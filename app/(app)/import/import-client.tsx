@@ -5,9 +5,10 @@ import Papa from "papaparse";
 import type { Account } from "@/lib/types";
 import type { PreviewRow } from "@/lib/import/commit";
 import type { SortResult } from "@/lib/categorize";
-import { applyMapping, detectColumns, type ColumnMapping, type Detected, type SignMode } from "@/lib/import/parse";
+import { applyMapping, detectColumns, type ColumnMapping, type Detected, type SignMode, cellText } from "@/lib/import/parse";
 import { createClient } from "@/lib/supabase/client";
-import { Field, NativeSelect } from "@/components/form";
+import { Field} from "@/components/form";
+import { Select } from "@/components/select";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format";
 import { formatShortDate } from "@/lib/dates";
@@ -64,9 +65,9 @@ export function ImportClient({ accounts, userId }: { accounts: Pick<Account, "id
       </div>
 
       <Field label="Which account is this file from?" htmlFor="import_account">
-        <NativeSelect id="import_account" value={accountId} onChange={(e) => setAccountId(e.target.value)} disabled={!!pending}>
+        <Select id="import_account" value={accountId} onChange={setAccountId} disabled={!!pending}>
           {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </NativeSelect>
+        </Select>
       </Field>
 
       {pending ? (
@@ -97,18 +98,6 @@ function plural(n: number, word: string) {
 }
 
 // ───────────────────────── CSV / Excel ─────────────────────────
-
-// One Excel cell → plain text. Excel stores some cells as objects:
-// mixed bold/plain text (richText), links, formulas (with their result) and errors.
-function cellText(v: unknown): string {
-  if (v == null) return "";
-  if (v instanceof Date) return v.toISOString().slice(0, 10);
-  if (typeof v !== "object") return String(v);
-  if ("richText" in v && Array.isArray(v.richText)) return v.richText.map((part: { text?: string }) => part.text ?? "").join("");
-  if ("text" in v) return cellText(v.text); // a link; its text can itself be rich text
-  if ("result" in v) return cellText(v.result); // a formula: use what it calculated
-  return ""; // an error like #N/A, or something unknown: leave it blank
-}
 
 async function readSheet(file: File): Promise<string[][]> {
   if (/\.xlsx$/i.test(file.name)) {
@@ -174,8 +163,8 @@ function SheetImport({ accountId, accountType, onPreview, onMessage }: {
     });
   }
 
-  const set = (key: keyof ColumnMapping) => (e: React.ChangeEvent<HTMLSelectElement>) =>
-    setMapping((m) => m && { ...m, [key]: key === "signMode" ? (e.target.value as SignMode) : Number(e.target.value) });
+  const set = (key: keyof ColumnMapping) => (value: string) =>
+    setMapping((m) => m && { ...m, [key]: key === "signMode" ? (value as SignMode) : Number(value) });
   // A Chase card file in a checking account (or the reverse) is almost always a mis-pick.
   const wrongAccount =
     (detected?.preset === "Chase credit card" && accountType !== "credit") ||
@@ -205,22 +194,22 @@ function SheetImport({ accountId, accountType, onPreview, onMessage }: {
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Date" htmlFor="map_date"><NativeSelect id="map_date" value={mapping.date} onChange={set("date")}>{columnOptions}</NativeSelect></Field>
-            <Field label="Description" htmlFor="map_desc"><NativeSelect id="map_desc" value={mapping.description} onChange={set("description")}>{columnOptions}</NativeSelect></Field>
+            <Field label="Date" htmlFor="map_date"><Select id="map_date" value={mapping.date} onChange={set("date")}>{columnOptions}</Select></Field>
+            <Field label="Description" htmlFor="map_desc"><Select id="map_desc" value={mapping.description} onChange={set("description")}>{columnOptions}</Select></Field>
           </div>
           {mapping.signMode === "debit-credit" ? (
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Money out" htmlFor="map_debit"><NativeSelect id="map_debit" value={mapping.debit} onChange={set("debit")}>{columnOptions}</NativeSelect></Field>
-              <Field label="Money in" htmlFor="map_credit"><NativeSelect id="map_credit" value={mapping.credit} onChange={set("credit")}>{columnOptions}</NativeSelect></Field>
+              <Field label="Money out" htmlFor="map_debit"><Select id="map_debit" value={mapping.debit} onChange={set("debit")}>{columnOptions}</Select></Field>
+              <Field label="Money in" htmlFor="map_credit"><Select id="map_credit" value={mapping.credit} onChange={set("credit")}>{columnOptions}</Select></Field>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Amount" htmlFor="map_amount"><NativeSelect id="map_amount" value={mapping.amount} onChange={set("amount")}>{columnOptions}</NativeSelect></Field>
+              <Field label="Amount" htmlFor="map_amount"><Select id="map_amount" value={mapping.amount} onChange={set("amount")}>{columnOptions}</Select></Field>
               <Field label="Purchases show as" htmlFor="map_sign">
-                <NativeSelect id="map_sign" value={mapping.signMode} onChange={set("signMode")}>
+                <Select id="map_sign" value={mapping.signMode} onChange={set("signMode")}>
                   <option value="negative-is-spending">Negative (−12.00)</option>
                   <option value="positive-is-spending">Positive (12.00)</option>
-                </NativeSelect>
+                </Select>
               </Field>
             </div>
           )}

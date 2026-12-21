@@ -1,5 +1,4 @@
 import * as React from "react";
-import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 
 // Small shared form pieces, sized for thumbs: 44px tall, 16px text
@@ -22,23 +21,10 @@ export function Field({ label, htmlFor, hint, children }: {
   );
 }
 
-// The phone's own picker is the fastest select on mobile, so we use a native <select>.
-export function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
-  return (
-    <select
-      className={cn(
-        "h-11 w-full rounded-xl border border-input bg-card px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
 export function FormMessage({ state }: { state: { ok: boolean; message: string } | null }) {
   if (!state) return null;
   return (
-    <p role="status" className={state.ok ? "text-sm text-muted-foreground" : "text-sm text-destructive"}>
+    <p role="status" className={state.ok ? "text-sm text-muted-foreground" : "text-sm text-warning"}>
       {state.message}
     </p>
   );

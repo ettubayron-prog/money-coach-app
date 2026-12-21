@@ -6,6 +6,7 @@
 //                                 settings and the AI usage log, which is real money)
 //
 // Run demo:clear before you start entering your real data.
+// Dates are moved so the data always ends today.
 // Uses the secret key from .env.local, so it only runs on your computer.
 
 import { createClient } from "@supabase/supabase-js";
@@ -31,6 +32,14 @@ async function getUserId(): Promise<string> {
   return user.id;
 }
 
+// The data below is written as if today were Oct 20, 2026; slide it to the real today.
+const TODAY = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const SHIFT = Math.round((Date.parse(TODAY) - Date.parse("2026-10-20")) / 86_400_000);
+const shift = (date: string) => new Date(Date.parse(date) + SHIFT * 86_400_000).toISOString().slice(0, 10);
+
+// Keeps the fake student's spending a bit under their pay, so the Home screen looks healthy.
+const SPEND_SCALE = 0.6;
+
 function must<T>(result: { data: T | null; error: unknown }): T {
   if (result.error) throw result.error;
   return result.data as T;
@@ -47,14 +56,6 @@ async function clear(userId: string) {
   must(await supabase.from("user_settings").update({ take_home_percent: 82 }).eq("user_id", userId));
   console.log("Cleared. Categories, settings and the AI usage log were kept (take-home reset to 82%).");
 }
-
-// The data below is written as if today were Oct 20, 2026. Shift every date so "today" is really today
-// (otherwise the Home screen would show an empty current month).
-const SHIFT_DAYS = Math.round((Date.parse(new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" })) - Date.parse("2026-10-20")) / 86_400_000);
-const shift = (iso: string) => new Date(Date.parse(iso) + SHIFT_DAYS * 86_400_000).toISOString().slice(0, 10);
-
-// Keeps the fake student's spending a bit under their pay, so the Home screen looks healthy.
-const SPEND_SCALE = 0.6;
 
 async function seedDemo(userId: string) {
   const existing = must(await supabase.from("accounts").select("id").eq("user_id", userId));
@@ -126,14 +127,14 @@ async function seedDemo(userId: string) {
     ["2026-08-07", 22], ["2026-08-21", 25], ["2026-09-04", 20],
     ["2026-09-18", 24], ["2026-10-02", 21.5], ["2026-10-16", 23],
   ] as const;
-  const paycheckRows = paychecks.map(([date, hours]) => {
+  const paycheckRows = paychecks.map(([written, hours]) => {
     const gross = Math.round(hours * 19.25 * 100) / 100;
     const net = Math.round(gross * between(0.85, 0.87) * 100) / 100;
-    rows.push({ accountId: checking.id, date, amount: net, type: "income", description: `Paycheck · ${hours} h` });
-    return { date: shift(date), hours, gross, net };
+    rows.push({ accountId: checking.id, date: written, amount: net, type: "income", description: `Paycheck · ${hours} h` });
+    return { date: shift(written), hours, gross, net };
   });
 
-  rows.forEach((r) => (r.date = shift(r.date)));
+  for (const r of rows) r.date = shift(r.date);
   const hashed = hashBatch(rows);
   const inserted = must(
     await supabase

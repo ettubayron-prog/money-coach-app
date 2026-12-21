@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/format";
-import { formatShortDate, todayNY } from "@/lib/dates";
-import { cardStatus, type CardStatus } from "@/lib/card";
+import { addDays, formatDay, formatShortDate, todayNY } from "@/lib/dates";
+import { cardStatus, onOrAfter, type CardStatus } from "@/lib/card";
 import { cn } from "@/lib/utils";
-import { PageHeader, Loading } from "@/components/page-header";
+import { Loading } from "@/components/page-header";
 import { PayoffCalculator } from "./payoff-calculator";
 
 // How your credit card works, with your own numbers. Explains; never
@@ -13,7 +14,9 @@ import { PayoffCalculator } from "./payoff-calculator";
 export default function CardPage() {
   return (
     <>
-      <PageHeader title="Credit card" back="/more" />
+      <Link href="/more" className="-ml-1 mb-2 flex h-11 w-fit items-center gap-1 text-sm text-muted-foreground">
+        <ChevronLeft className="size-4" aria-hidden /> More
+      </Link>
       <Suspense fallback={<Loading />}>
         <Cards />
       </Suspense>
@@ -35,7 +38,7 @@ async function Cards() {
   if (cards.data.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No credit card yet. <Link href="/accounts/new" className="underline underline-offset-2">Add it in Accounts</Link>.
+        No credit card yet. <Link href="/accounts/new" className="text-primary underline underline-offset-2">Add it in Accounts</Link>.
       </p>
     );
   }
@@ -47,23 +50,24 @@ async function Cards() {
           payments.data.filter((p) => p.account_id === c.id && p.type === "transfer" && p.date > date && p.date <= today).reduce((s, p) => s + p.amount, 0);
         const st = cardStatus(c, paymentsAfter, today);
         return (
-          <section key={c.id} className="flex flex-col gap-4">
-            <h2 className="font-medium">
-              {c.name}
-              {c.last4 && <span className="text-muted-foreground"> ···· {c.last4}</span>}
-            </h2>
-            <Utilization card={c} st={st} />
-            <Statement st={st} />
-            <Dates card={c} st={st} />
+          <section key={c.id} className="flex flex-col gap-6">
+            <header className="flex flex-col gap-1">
+              <h1 className="screen-title">
+                {c.name}
+                {c.last4 && <span className="text-muted-foreground"> ···· {c.last4}</span>}
+              </h1>
+              {c.credit_limit && <p className="text-sm text-muted-foreground">Credit limit <span className="amount">{formatMoney(c.credit_limit)}</span></p>}
+            </header>
+            <div className="flex flex-col gap-3">
+              <Utilization card={c} st={st} />
+              <PayBeforeClose card={c} st={st} />
+            </div>
+            <Cycle card={c} st={st} today={today} />
             <PayoffCalculator balance={c.current_balance} />
           </section>
         );
       })}
-      <p className="text-xs text-muted-foreground">
-        Money Coach explains how your card works. It doesn&apos;t recommend opening, closing or switching cards or any other
-        financial product. To track your score and a card you&apos;re aiming for, see{" "}
-        <Link href="/credit" className="underline underline-offset-2">Credit goals</Link>.
-      </p>
+      <HowItWorks />
     </div>
   );
 }
@@ -72,48 +76,27 @@ type Card = { current_balance: number; credit_limit: number | null; statement_cl
 
 function Utilization({ card, st }: { card: Card; st: CardStatus }) {
   const u = st.utilization;
+  const high = u?.level === "high";
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-card shadow-sm p-4">
-      <div className="flex items-baseline justify-between">
-        <p className="text-sm text-muted-foreground">Owed right now</p>
-        <p className="text-lg font-semibold tabular-nums">{formatMoney(card.current_balance)}</p>
+    <div className="flex flex-col gap-3 rounded-2xl bg-card p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm text-muted-foreground">Owed now</p>
+        <p className="text-4xl font-semibold tabular-nums">{formatMoney(card.current_balance)}</p>
       </div>
       {u ? (
-        <>
+        <div>
           {/* Marks at 10% and 30% so you can see where you are. */}
-          <div className="relative h-2 rounded-full bg-muted" aria-hidden>
-            <div className={cn("h-2 rounded-full", u.level === "high" ? "bg-destructive" : "bg-foreground/70")} style={{ width: `${Math.min(100, u.pct * 100)}%` }} />
-            <div className="absolute -top-0.5 left-[10%] h-3 w-px bg-foreground/40" />
-            <div className="absolute -top-0.5 left-[30%] h-3 w-px bg-foreground/40" />
+          <div className="relative h-2.5 rounded-full bg-muted" aria-hidden>
+            <div className={cn("h-2.5 rounded-full", high ? "bg-warning-bar" : "bg-foreground")} style={{ width: `${Math.min(100, u.pct * 100)}%` }} />
+            <div className="absolute -top-1 left-[10%] h-4.5 w-px bg-foreground/50" />
+            <div className="absolute -top-1 left-[30%] h-4.5 w-px bg-foreground/50" />
           </div>
-          <p className="text-sm">
-            <span className={cn("font-semibold tabular-nums", u.level === "high" && "text-destructive")}>{Math.round(u.pct * 100)}% used</span>{" "}
-            of your {formatMoney(card.credit_limit!)} limit ·{" "}
-            <span className={cn(u.level === "high" && "font-medium text-destructive")}>
-              {u.level === "good" ? "good (10% or less)" : u.level === "ok" ? "okay (10–30%)" : "high (over 30%)"}
-            </span>
-          </p>
-          <div className="grid grid-cols-2 gap-2 text-center">
-            {[10, 30].map((pct) => {
-              const max = (card.credit_limit! * pct) / 100;
-              return (
-                <div key={pct} className="rounded-2xl bg-muted px-2 py-2">
-                  <p className="text-xs text-muted-foreground">To stay under {pct}%</p>
-                  <p className="font-semibold tabular-nums">{formatMoney(Math.max(0, max - card.current_balance))} left</p>
-                  <p className="text-[11px] text-muted-foreground">max {formatMoney(max)} at closing</p>
-                </div>
-              );
-            })}
+          <div className="relative mt-2 h-4 text-xs text-muted-foreground">
+            <span className="absolute left-[10%] -translate-x-1/2">10%</span>
+            <span className="absolute left-[30%] -translate-x-1/2">30%</span>
+            <span className={cn("absolute right-0 font-semibold", high && "text-warning")}>{Math.round(u.pct * 100)}% used</span>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Utilization is how much of your limit you&apos;re using. Credit scores look at the balance the bank reports, usually the
-            one on your statement closing date{st.nextClosing ? ` (next: ${formatShortDate(st.nextClosing)})` : ""}. Under 30% is
-            fine; under 10% is best.
-            {st.payTo30 > 0 && (
-              <> Paying {formatMoney(st.payTo30)} before then brings it to 30%{st.payTo10 > 0 ? `, ${formatMoney(st.payTo10)} brings it to 10%` : ""}.</>
-            )}
-          </p>
-        </>
+        </div>
       ) : (
         <p className="text-xs text-muted-foreground">Add the card&apos;s credit limit in Accounts to see utilization.</p>
       )}
@@ -121,88 +104,76 @@ function Utilization({ card, st }: { card: Card; st: CardStatus }) {
   );
 }
 
-function Statement({ st }: { st: CardStatus }) {
-  const s = st.statement;
+// Pay before the statement closes: the balance on that day is what gets reported.
+function PayBeforeClose({ card, st }: { card: Card; st: CardStatus }) {
+  const u = st.utilization;
+  if (!u || u.level === "good" || !st.nextClosing || !card.credit_limit) return null;
+  const by = formatDay(addDays(st.nextClosing, -1));
+  // 29% leaves room under the 30% line (the same amount Home shows).
+  const to29 = Math.ceil(Math.round((card.current_balance - 0.29 * card.credit_limit) * 100) / 100);
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-card shadow-sm p-4">
-      <p className="text-sm font-medium">Statement balance</p>
-      {s ? (
+    <div className="flex flex-col gap-1 rounded-2xl bg-warning-bg p-4 text-warning">
+      {u.level === "high" ? (
         <>
-          <div className="flex items-baseline justify-between">
-            <p className="text-sm text-muted-foreground">Statement closed {formatShortDate(s.date)}</p>
-            <p className="text-lg font-semibold tabular-nums">{formatMoney(s.balance)}</p>
-          </div>
-          {s.left === 0 ? (
-            <p className="text-sm">Paid in full ✓ <span className="text-muted-foreground">({formatMoney(s.paid)} paid since it closed)</span></p>
-          ) : (
-            <p className={cn("text-sm", s.daysToDue !== null && s.daysToDue < 0 && "font-medium text-destructive")}>
-              {formatMoney(s.left)} left to pay
-              {s.due && (
-                <>
-                  {" "}by {formatShortDate(s.due)}
-                  {s.daysToDue !== null && (s.daysToDue >= 0 ? ` (${s.daysToDue} days)` : " (past due)")}
-                </>
-              )}
-              {s.paid > 0 && <span className="text-muted-foreground"> · {formatMoney(s.paid)} already paid</span>}
-            </p>
-          )}
-          <p className="text-xs text-muted-foreground">
-            Paying the full statement balance by the due date means no interest on those purchases. Paying only the minimum
-            leaves the rest to collect interest.
-          </p>
+          <p className="text-[15px] font-semibold">Pay {formatMoney(to29)} by {by} to report 29%</p>
+          <p className="text-sm">Pay {formatMoney(st.payTo10)} to report under 10%, the level that helps a new credit file most.</p>
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">No statement yet.</p>
+        <p className="text-[15px] font-semibold">Pay {formatMoney(st.payTo10)} by {by} to report under 10%</p>
+      )}
+    </div>
+  );
+}
+
+function Cycle({ card, st, today }: { card: Card; st: CardStatus; today: string }) {
+  const s = st.statement;
+  // A paid statement's due date is history: show the next one.
+  const due = s && s.left > 0 && s.due ? s.due : card.payment_due_day ? onOrAfter(today, card.payment_due_day) : null;
+  const late = Boolean(s && s.left > 0 && s.daysToDue !== null && s.daysToDue < 0);
+  const rows: { label: string; value: string; late?: boolean }[] = [];
+  if (st.nextClosing) rows.push({ label: "Statement closes", value: formatDay(st.nextClosing) });
+  if (due) rows.push({ label: "Payment due", value: formatDay(due), late });
+  if (s) {
+    rows.push({ label: `Last statement (${formatShortDate(s.date)})`, value: formatMoney(s.balance) });
+    rows.push({ label: "Left to pay", value: s.left === 0 ? "Paid in full" : formatMoney(s.left), late });
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="section-label">This cycle</h2>
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Add the closing and due days in Accounts to see your dates.</p>
+      ) : (
+        <dl className="flex flex-col divide-y rounded-2xl bg-card px-4">
+          {rows.map((r) => (
+            <div key={r.label} className="flex justify-between gap-3 py-3 text-[15px]">
+              <dt>{r.label}</dt>
+              <dd className={cn("amount", r.late && "text-destructive")}>{r.value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
       {st.missingStatement && (
         <p className="text-xs text-muted-foreground">
           Your statement from {formatShortDate(st.missingStatement)} isn&apos;t in the app yet.{" "}
-          <Link href="/import" className="underline underline-offset-2">Import its PDF</Link> to see what&apos;s due.
+          <Link href="/import" className="text-primary underline underline-offset-2">Import its PDF</Link> to see what&apos;s due.
         </p>
       )}
     </div>
   );
 }
 
-function Dates({ card, st }: { card: Card; st: CardStatus }) {
-  if (!card.statement_closing_day && !card.payment_due_day) {
-    return <p className="text-xs text-muted-foreground">Add the closing and due days in Accounts to see your dates.</p>;
-  }
+function HowItWorks() {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-card shadow-sm p-4">
-      <p className="text-sm font-medium">Closing date vs due date</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
-        {card.statement_closing_day && (
-          <>
-            <dt className="text-muted-foreground">Closes</dt>
-            <dd>
-              the {ordinal(card.statement_closing_day)} of each month
-              {st.nextClosing && <span className="text-muted-foreground"> · next {formatShortDate(st.nextClosing)} ({st.daysToClosing} days)</span>}
-            </dd>
-          </>
-        )}
-        {card.payment_due_day && (
-          <>
-            <dt className="text-muted-foreground">Due</dt>
-            <dd>the {ordinal(card.payment_due_day)}, after each closing</dd>
-          </>
-        )}
-      </dl>
-      <ul className="flex flex-col gap-1.5 text-xs text-muted-foreground">
-        <li>
-          <span className="font-medium text-foreground">Closing date:</span> the bank adds up everything you owe and makes your
-          statement. That total is the statement balance, and it&apos;s usually what gets reported for your credit score.
-        </li>
-        <li>
-          <span className="font-medium text-foreground">Due date:</span> about 3–4 weeks later. Pay the statement balance by
-          then to avoid interest. Purchases after the closing date go on the next statement.
-        </li>
-      </ul>
-    </div>
+    <details className="text-sm text-muted-foreground">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center text-primary [&::-webkit-details-marker]:hidden">How closing and due dates work</summary>
+      <div className="flex flex-col gap-2 pb-2">
+        <p><span className="font-medium text-foreground">Closing date:</span> the bank adds up everything you owe and makes your statement. That total is usually what gets reported for your credit score. Under 30% of your limit is fine; under 10% is best.</p>
+        <p><span className="font-medium text-foreground">Due date:</span> about 3–4 weeks later. Paying the full statement balance by then means no interest on those purchases. Paying only the minimum leaves the rest to collect interest.</p>
+        <p>
+          Money Coach explains how your card works. It doesn&apos;t recommend opening, closing or switching cards or any other financial product. To track your score and a card you&apos;re aiming for, see{" "}
+          <Link href="/credit" className="underline underline-offset-2">Credit goals</Link>.
+        </p>
+      </div>
+    </details>
   );
-}
-
-function ordinal(n: number) {
-  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
-  return `${n}${s}`;
 }

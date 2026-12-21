@@ -1,0 +1,55 @@
+// Budget suggestions from what really happened in the last full months.
+import { shiftMonth, splitLines, type Split } from "./budget.ts";
+
+export type Past = {
+  date: string;
+  merchant: string;
+  amount: number;
+  type: string;
+  category_id: string | null;
+  is_recurring: boolean;
+  splits?: Split[];
+};
+
+export const lastFullMonths = (today: string) => [-3, -2, -1].map((by) => shiftMonth(today.slice(0, 7), by));
+
+const sum = (rows: { amount: number }[]) => rows.reduce((s, r) => s + r.amount, 0);
+
+// Category id → suggested monthly budget, in whole dollars.
+export function suggestBudgets(transactions: Past[], today: string): Record<string, number> {
+  const window = lastFullMonths(today);
+  const expenses = splitLines(transactions.filter((t) => t.type === "expense" && window.includes(t.date.slice(0, 7))));
+  // A month with no spending at all means the app wasn't in use: skip it, don't count $0.
+  const months = window.filter((m) => expenses.some((t) => t.date.startsWith(m)));
+  const out: Record<string, number> = {};
+
+  for (const id of new Set(expenses.map((t) => t.category_id))) {
+    if (!id) continue;
+    const mine = expenses.filter((t) => t.category_id === id);
+    const recurring = mine.filter((t) => t.is_recurring).sort((a, b) => a.date.localeCompare(b.date));
+    let amount: number;
+    if (sum(recurring) > sum(mine) / 2) {
+      // Mostly bills: what each one charged in its latest month (a weekly one charges
+      // several times), rounded up to the next $5.
+      const latest = new Map(recurring.map((t) => [t.merchant, t.date.slice(0, 7)]));
+      const perMonth = sum(recurring.filter((t) => t.date.startsWith(latest.get(t.merchant)!)));
+      amount = Math.ceil(Math.round(perMonth * 100) / 500) * 5;
+    } else {
+      const totals = months.map((m) => sum(mine.filter((t) => t.date.startsWith(m)))).sort((a, b) => a - b);
+      const mid = Math.floor(totals.length / 2);
+      amount = Math.round(totals.length % 2 ? totals[mid] : (totals[mid - 1] + totals[mid]) / 2);
+    }
+    if (amount > 0) out[id] = amount;
+  }
+  return out;
+}
+
+// Categories that spent more than today's budget in each of the last 3 full months.
+export function overThreeMonths<C extends { id: string; monthly_budget: number }>(categories: C[], transactions: Past[], today: string): C[] {
+  const expenses = splitLines(transactions.filter((t) => t.type === "expense"));
+  return categories.filter(
+    (c) =>
+      c.monthly_budget > 0 &&
+      lastFullMonths(today).every((m) => sum(expenses.filter((t) => t.category_id === c.id && t.date.startsWith(m))) > c.monthly_budget)
+  );
+}

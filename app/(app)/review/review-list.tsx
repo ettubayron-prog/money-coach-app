@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { NativeSelect, FormMessage } from "@/components/form";
+import { SplitEditor } from "@/components/split-editor";
+import { FormMessage } from "@/components/form";
+import { Select } from "@/components/select";
 import { formatMoney } from "@/lib/format";
 import { formatShortDate } from "@/lib/dates";
 import { acceptAllGuesses, chooseCategory, sortPending, type ReviewResult } from "./actions";
@@ -80,11 +82,11 @@ export function ReviewList({ rows, categories }: { rows: Row[]; categories: Cate
                     <span className="truncate">{guess.name}</span>
                   </Button>
                 )}
-                <NativeSelect
+                <Select
                   aria-label={`Category for ${r.merchant}`}
                   disabled={busy}
                   value=""
-                  onChange={(e) => e.target.value && run(() => chooseCategory(r.id, e.target.value))}
+                  onChange={(v) => v && run(() => chooseCategory(r.id, v))}
                   className={guess ? "min-w-0" : "col-span-2"}
                 >
                   <option value="">{guess ? "Something else…" : "Pick a category…"}</option>
@@ -95,8 +97,9 @@ export function ReviewList({ rows, categories }: { rows: Row[]; categories: Cate
                         {c.name}
                       </option>
                     ))}
-                </NativeSelect>
+                </Select>
               </div>
+              <SplitEditor transactionId={r.id} total={r.amount} categories={categories} splits={[]} merchant={r.merchant} />
             </li>
           );
         })}

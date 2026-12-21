@@ -5,7 +5,8 @@ import { logPaycheck } from "./actions";
 import type { Account } from "@/lib/types";
 import { formatMoney } from "@/lib/format";
 import { grossPay, netPay } from "@/lib/paycheck-math";
-import { Field, FormMessage, NativeSelect, fieldClass, type ActionState } from "@/components/form";
+import { Field, FormMessage, fieldClass, type ActionState } from "@/components/form";
+import { Select } from "@/components/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -47,11 +48,11 @@ export function PaycheckForm(props: {
       </Field>
 
       <Field label="Deposited to" htmlFor="account_id">
-        <NativeSelect id="account_id" name="account_id" defaultValue={defaultAccount}>
+        <Select id="account_id" name="account_id" defaultValue={defaultAccount}>
           {props.accounts.map((a) => (
             <option key={a.id} value={a.id}>{a.name}</option>
           ))}
-        </NativeSelect>
+        </Select>
       </Field>
 
       {gross > 0 && (

@@ -21,7 +21,7 @@ export function BudgetForm({ categories, monthlyIncome, average }: { categories:
             <label htmlFor={`budget_${c.id}`} className="flex-1 text-sm">
               {c.name}
               {average[c.id] > 0 && (
-                <span className={`block text-xs ${average[c.id] > c.monthly_budget ? "text-destructive" : "text-muted-foreground"}`}>
+                <span className={`block text-xs ${average[c.id] > c.monthly_budget ? "text-warning" : "text-muted-foreground"}`}>
                   you spend about {formatMoney(average[c.id])}
                 </span>
               )}
@@ -46,7 +46,7 @@ export function BudgetForm({ categories, monthlyIncome, average }: { categories:
         Total budgets {formatMoney(total)} / month · estimated take-home {formatMoney(monthlyIncome)} / month
       </p>
       {total > monthlyIncome && (
-        <p className="rounded-2xl bg-destructive/10 px-3 py-2 text-sm text-destructive">Your budgets add up to {formatMoney(total - monthlyIncome)} more than you bring home.</p>
+        <p className="rounded-2xl bg-warning-bg px-3 py-2 text-sm text-warning">Your budgets add up to {formatMoney(total - monthlyIncome)} more than you bring home.</p>
       )}
       <Button type="submit" disabled={pending} className="h-11 text-base">
         {pending ? "Saving…" : "Save budgets"}

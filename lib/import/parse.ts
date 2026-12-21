@@ -4,7 +4,7 @@
 //   amount < 0  → money LEFT the account (purchase, fee, payment you sent)
 //   amount > 0  → money CAME IN (paycheck, refund, card payment received)
 
-export type ImportRow = { date: string; description: string; amount: number };
+export type ImportRow = { date: string; description: string; amount: number; plaid_transaction_id?: string };
 
 export type SignMode = "negative-is-spending" | "positive-is-spending" | "debit-credit";
 
@@ -23,6 +23,18 @@ export type Detected = {
   mapping: ColumnMapping;
   preset: string | null; // e.g. "Chase credit card"
 };
+
+// One Excel cell → plain text. Excel stores some cells as objects:
+// mixed bold/plain text (richText), links, formulas (with their result) and errors.
+export function cellText(v: unknown): string {
+  if (v == null) return "";
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (typeof v !== "object") return String(v);
+  if ("richText" in v && Array.isArray(v.richText)) return v.richText.map((part: { text?: string }) => part.text ?? "").join("");
+  if ("text" in v) return cellText(v.text); // a link; its text can itself be rich text
+  if ("result" in v) return cellText(v.result); // a formula: use what it calculated
+  return ""; // an error like #N/A, or something unknown: leave it blank
+}
 
 const find = (headers: string[], patterns: RegExp[]) => {
   for (const p of patterns) {

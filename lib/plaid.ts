@@ -86,18 +86,22 @@ export function getAccounts(accessToken: string) {
 // All changes since `cursor` (or everything, the first time).
 export async function syncTransactions(accessToken: string, cursor: string | null) {
   const added: PlaidTransaction[] = [];
+  const modified: PlaidTransaction[] = [];
+  const removed: { transaction_id: string }[] = [];
   let next = cursor ?? undefined;
   for (let page = 0; page < 50; page++) {
-    const r = await call<{ added: PlaidTransaction[]; has_more: boolean; next_cursor: string }>("/transactions/sync", {
+    const r = await call<{ added: PlaidTransaction[]; modified: PlaidTransaction[]; removed: { transaction_id: string }[]; has_more: boolean; next_cursor: string }>("/transactions/sync", {
       access_token: accessToken,
       ...(next ? { cursor: next } : {}),
       count: 500,
     });
     added.push(...r.added);
+    modified.push(...r.modified);
+    removed.push(...r.removed);
     next = r.next_cursor;
     if (!r.has_more) break;
   }
-  return { added, cursor: next ?? null };
+  return { added, modified, removed, cursor: next ?? null };
 }
 
 export function removeItem(accessToken: string) {

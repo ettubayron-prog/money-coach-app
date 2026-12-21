@@ -81,4 +81,24 @@ describe.skipIf(!isLocal || !anonKey || !serviceKey)("Row Level Security", () =>
     const { data, error } = await a.from("bank_connections").select("*");
     expect(error !== null || data?.length === 0).toBe(true);
   });
+
+  it("splits only add up, stay private, and drop when the amount changes", async () => {
+    const cats = (await a.from("categories").select("id").limit(2)).data!;
+    const tx = (await a.from("transactions").insert({ account_id: accountId, date: "2026-12-01", original_description: "SPLIT SHOP", merchant: "Split Shop", amount: 20, type: "expense", unique_hash: `split-${run}` }).select("id").single()).data!.id;
+    const parts = (x: number, y: number) => [{ category_id: cats[0].id, amount: x }, { category_id: cats[1].id, amount: y }];
+    const count = async () => (await admin.from("transaction_splits").select("id").eq("transaction_id", tx)).data!.length;
+
+    expect((await a.rpc("set_splits", { p_transaction_id: tx, p_splits: parts(12, 7) })).error?.message).toContain("add up");
+    expect(await count()).toBe(0);
+    expect((await a.rpc("set_splits", { p_transaction_id: tx, p_splits: parts(12, 8) })).error).toBeNull();
+    expect(await count()).toBe(2);
+
+    expect((await b.rpc("set_splits", { p_transaction_id: tx, p_splits: [] })).error).not.toBeNull();
+    expect((await b.from("transaction_splits").insert({ transaction_id: tx, amount: 1 })).error).not.toBeNull();
+    expect((await b.from("transaction_splits").select("id")).data).toHaveLength(0);
+    expect(await count()).toBe(2);
+
+    await a.from("transactions").update({ amount: 25 }).eq("id", tx);
+    expect(await count()).toBe(0);
+  });
 });

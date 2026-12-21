@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { ruleKey } from "@/lib/categorize";
+import { learnKey } from "@/lib/rules";
 
 const input = z.object({ category_id: z.uuid(), from: z.uuid() });
 
@@ -15,10 +15,17 @@ export async function moveMerchant(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("transactions").update({ category_id, needs_review: false }).eq("type", "expense").eq("category_id", from).eq("merchant", merchant);
   if (error) throw error;
-  const { error: ruleError } = await supabase
-    .from("categorization_rules")
-    .upsert({ text_pattern: ruleKey(merchant), category_id, updated_at: new Date().toISOString() }, { onConflict: "user_id,text_pattern" });
-  if (ruleError) throw ruleError;
+  // Zelle and big stores get no rule from here.
+  const key = learnKey(merchant, "");
+  // An "always ask" rule stays as it is.
+  const asking = key ? await supabase.from("categorization_rules").select("id").eq("text_pattern", key).is("category_id", null) : null;
+  if (asking?.error) throw asking.error;
+  if (key && !asking?.data.length) {
+    const { error: ruleError } = await supabase
+      .from("categorization_rules")
+      .upsert({ text_pattern: key, category_id, updated_at: new Date().toISOString() }, { onConflict: "user_id,text_pattern" });
+    if (ruleError) throw ruleError;
+  }
   refresh();
 }
 

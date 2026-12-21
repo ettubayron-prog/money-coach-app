@@ -26,3 +26,13 @@ export function addDays(isoDate: string, days: number): string {
   const [y, m, d] = isoDate.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
+
+// "Thu, Dec 24"
+export function formatDay(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+// "Saturday, December 19"
+export function formatLongDay(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+}

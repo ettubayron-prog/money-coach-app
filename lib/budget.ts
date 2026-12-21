@@ -1,5 +1,7 @@
-// The math behind the dashboard. Plain functions, no database and no imports,
+// The math behind the dashboard. Plain functions, no database,
 // so they're easy to read and test. Months are "YYYY-MM", dates are "YYYY-MM-DD".
+
+import { cleanMerchant } from "./merchant.ts";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -63,7 +65,16 @@ export type Tx = {
   type: string;
   category_id: string | null;
   account_type: string;
+  // When a purchase was split, these replace its category. They add up to `amount`.
+  splits?: Split[];
 };
+
+export type Split = { category_id: string | null; amount: number };
+
+// A split purchase counts once per part, each in its own category.
+export function splitLines<T extends { amount: number; category_id: string | null; splits?: Split[] }>(transactions: T[]): T[] {
+  return transactions.flatMap((t) => (t.splits?.length ? t.splits.map((s) => ({ ...t, category_id: s.category_id, amount: s.amount })) : [t]));
+}
 
 export type CategoryRow = {
   id: string | null; // null = "Not sorted yet"
@@ -98,7 +109,7 @@ export function summarizeMonth(input: {
 }): MonthSummary {
   const month = monthInfo(input.ym);
   const progress = monthProgress(input.ym, input.today);
-  const expenses = input.transactions.filter((t) => t.type === "expense");
+  const expenses = splitLines(input.transactions.filter((t) => t.type === "expense"));
 
   const rowFor = (id: string | null, name: string, budget: number): CategoryRow => {
     const mine = expenses.filter((t) => t.category_id === id);
@@ -159,10 +170,18 @@ export function safeToSpend(left: number, cash: number, owed: number, billsSoon:
   return Math.round(Math.min(left, cash - owed - billsSoon) * 100) / 100;
 }
 
+// Is this scheduled payment the same charge as this subscription? "Spotify Premium"
+// on the calendar is "Spotify". A name we can't match shows twice, which only
+// makes "safe to spend" more careful.
+export function isSameBill(scheduled: { name: string; amount: number }, sub: { merchant: string; amount: number }): boolean {
+  const key = (name: string) => cleanMerchant(name).toLowerCase();
+  return key(scheduled.name) === key(sub.merchant) && Math.abs(scheduled.amount - sub.amount) < 1;
+}
+
 export type Bill = { name: string; amount: number; date: string };
 
 // Bills from `from` to `to`: scheduled payments (overdue ones too) plus expected
-// subscription charges that aren't already scheduled (same amount).
+// subscription charges that aren't already scheduled (same name and amount).
 export function billsDue(
   from: string,
   to: string,
@@ -173,7 +192,7 @@ export function billsDue(
   return [
     ...due.map((p) => ({ name: p.name, amount: p.amount, date: p.next_due_date })),
     ...subs
-      .filter((s) => s.nextDate >= from && s.nextDate <= to && !due.some((p) => Math.abs(p.amount - s.amount) < 1))
+      .filter((s) => s.nextDate >= from && s.nextDate <= to && !due.some((p) => isSameBill(p, s)))
       .map((s) => ({ name: s.merchant, amount: s.amount, date: s.nextDate })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 }

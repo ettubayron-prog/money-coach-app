@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import { addCard, addReminder, addScore, saveTargets } from "./actions";
-import { Field, FormMessage, NativeSelect, fieldClass, type ActionState } from "@/components/form";
+import { Field, FormMessage, fieldClass, type ActionState } from "@/components/form";
+import { Select } from "@/components/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -73,10 +74,10 @@ export function CardForm({ categories, today }: { categories: { id: string; name
           <Input id="c_name" name="name" required className={fieldClass} />
         </Field>
         <Field label="This is" htmlFor="c_role">
-          <NativeSelect id="c_role" name="role" defaultValue="target">
+          <Select id="c_role" name="role" defaultValue="target">
             <option value="current">My card now</option>
             <option value="target">My goal card</option>
-          </NativeSelect>
+          </Select>
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-2">

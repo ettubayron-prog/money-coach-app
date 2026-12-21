@@ -26,7 +26,7 @@ export async function weeklyReport(supabase: Client, userId: string, today: stri
   const [txs, categories, payments, cards, goals] = await Promise.all([
     supabase
       .from("transactions")
-      .select("id, date, merchant, amount, type, category_id, accounts(type)")
+      .select("id, date, merchant, amount, type, category_id, accounts(type), splits:transaction_splits(category_id, amount)")
       .eq("user_id", userId)
       .gte("date", addDays(today, -13) < `${ym}-01` ? addDays(today, -13) : `${ym}-01`)
       .lte("date", today)

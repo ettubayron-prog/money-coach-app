@@ -4,13 +4,10 @@ import type { Database } from "./database.types";
 import { createAdminClient } from "./supabase/admin";
 import { decryptToken, encryptToken } from "./token-crypto";
 import { exchangePublicToken, getAccounts, PlaidError, removeItem, syncTransactions, type PlaidAccount } from "./plaid";
-import { commitImport } from "./import/commit";
-import type { ImportRow } from "./import/parse";
+import { applySync, type AccountMap } from "./plaid-sync";
+import { accountName } from "./account-name";
 
 type Client = SupabaseClient<Database>;
-// Plaid account id → your Money Coach account, and the day after which
-// transactions are taken (so what you already imported isn't added twice).
-type AccountMap = Record<string, { account_id: string; from: string | null }>;
 
 // Bank account kinds → Money Coach account types. Loans and investments aren't tracked.
 const SAVINGS_LIKE = new Set(["savings", "cd", "money market", "hsa"]);
@@ -39,7 +36,7 @@ export async function connectBank(supabase: Client, userId: string, publicToken:
       const { data: created, error: e } = await supabase
         .from("accounts")
         .insert({
-          name: `${institution} ${a.name}`.slice(0, 60),
+          name: accountName(institution, a.name),
           type,
           last4: a.mask && /^\d{4}$/.test(a.mask) ? a.mask : null,
           current_balance: a.balances.current ?? 0,
@@ -71,8 +68,8 @@ export async function connectBank(supabase: Client, userId: string, publicToken:
 
 export type SyncResult = { saved: number; skipped: number; errors: string[] };
 
-// New transactions since last time go through the normal import path
-// (duplicates, "you logged this", sorting), and balances are refreshed.
+// What changed since last time (new ones go through the normal import path:
+// duplicates, "you logged this", sorting), then balances are refreshed.
 export async function syncBank(supabase: Client, userId: string): Promise<SyncResult> {
   const admin = createAdminClient();
   const { data: connections, error } = await admin.from("bank_connections").select("*").eq("user_id", userId);
@@ -83,24 +80,10 @@ export async function syncBank(supabase: Client, userId: string): Promise<SyncRe
     const map = (c.account_map ?? {}) as AccountMap;
     try {
       const token = decryptToken(c.access_token);
-      const { added, cursor } = await syncTransactions(token, c.cursor);
-
-      const byAccount = new Map<string, ImportRow[]>();
-      for (const t of added) {
-        const target = map[t.account_id];
-        if (!target || t.pending || (target.from && t.date <= target.from)) {
-          result.skipped++;
-          continue;
-        }
-        // Plaid: positive = money out. Imports: negative = money out.
-        const row = { date: t.date, description: t.name.slice(0, 300), amount: -t.amount };
-        byAccount.set(target.account_id, [...(byAccount.get(target.account_id) ?? []), row]);
-      }
-      for (const [accountId, rows] of byAccount) {
-        const r = await commitImport(supabase, { accountId, rows, includeLogged: false, kind: "bank", fileName: `Bank sync · ${c.institution_name ?? "Bank"}` });
-        result.saved += r.saved;
-        result.skipped += r.duplicates + r.skippedLogged;
-      }
+      const { cursor, ...changes } = await syncTransactions(token, c.cursor);
+      const r = await applySync(supabase, changes, map, `Bank sync · ${c.institution_name ?? "Bank"}`);
+      result.saved += r.saved;
+      result.skipped += r.skipped;
 
       // Balances straight from the bank.
       const { accounts } = await getAccounts(token);

@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { setCategoryAndLearn, sortTransactions } from "@/lib/categorize";
+import { learnKey } from "@/lib/rules";
 
 export type ReviewResult = { ok: boolean; message: string };
 
@@ -13,11 +14,13 @@ export async function chooseCategory(transactionId: string, categoryId: string):
   if (!ids.success) return { ok: false, message: "Pick a category." };
   const supabase = await createClient();
   try {
-    const { merchant, alsoSorted } = await setCategoryAndLearn(supabase, transactionId, categoryId);
+    const { merchant, learned, alsoSorted } = await setCategoryAndLearn(supabase, transactionId, categoryId);
     refresh();
     return {
       ok: true,
-      message: `Saved. From now on ${merchant} is sorted the same way automatically.${alsoSorted ? ` ${alsoSorted} more from ${merchant} sorted too.` : ""}`,
+      message: learned
+        ? `Saved. From now on this is sorted the same way automatically.${alsoSorted ? ` ${alsoSorted} more from ${merchant} sorted too.` : ""}`
+        : `Saved. You'll be asked about ${merchant} every time.`,
     };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Couldn't save that." };
@@ -29,22 +32,23 @@ export async function acceptAllGuesses(): Promise<ReviewResult> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("transactions")
-    .select("id, merchant, category_id")
+    .select("id, merchant, original_description, category_id")
     .eq("type", "expense")
     .eq("needs_review", true)
     .not("category_id", "is", null)
     .limit(500);
   if (error) return { ok: false, message: error.message };
   try {
-    // One per merchant is enough: it also sorts the others from that merchant.
+    // One per rule is enough: it also sorts the others. Always-ask stores have no rule, so each is saved.
     const done = new Set<string>();
     for (const t of data) {
-      if (done.has(t.merchant)) continue;
-      done.add(t.merchant);
+      const key = learnKey(t.merchant, t.original_description);
+      if (key && done.has(key)) continue;
+      if (key) done.add(key);
       await setCategoryAndLearn(supabase, t.id, t.category_id!);
     }
     refresh();
-    return { ok: true, message: `Accepted ${data.length}. ${done.size} merchants will be sorted automatically from now on.` };
+    return { ok: true, message: `Accepted ${data.length}.${done.size ? ` ${done.size} will be sorted automatically from now on.` : ""}` };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Couldn't save that." };
   }

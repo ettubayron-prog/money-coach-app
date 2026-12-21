@@ -4,9 +4,10 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/format";
-import { formatShortDate, todayNY } from "@/lib/dates";
-import { monthInfo, shiftMonth } from "@/lib/budget";
+import { addDays, formatDay, formatShortDate, todayNY } from "@/lib/dates";
+import { monthInfo, shiftMonth, isSameBill } from "@/lib/budget";
 import { eventsBetween, type CalendarEvent } from "@/lib/schedule";
+import { nextPaycheck } from "@/lib/next-steps";
 import { loadSubscriptions } from "@/lib/load-subscriptions";
 import { cn } from "@/lib/utils";
 import { Loading } from "@/components/page-header";
@@ -22,7 +23,10 @@ export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
   );
 }
 
-const KIND_LABEL = { subscription: "Subscription (expected)", payment: "Payment", closing: "Card closes", due: "Card due" } as const;
+type Kind = "in" | "bill" | "closing";
+type Item = { key: string; date: string; kind: Kind; title: string; note: string; amount: number | null; overdue?: boolean };
+
+const BAR: Record<Kind, string> = { in: "bg-positive", bill: "bg-foreground", closing: "bg-warning-bar" };
 
 async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">["searchParams"] }) {
   const m = (await searchParams).m;
@@ -30,47 +34,81 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
   const today = todayNY();
   const ym = typeof m === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : today.slice(0, 7);
   const month = monthInfo(ym);
-  const end = shiftMonth(ym, 1) + "-01";
+  const lastDay = `${ym}-${String(month.days).padStart(2, "0")}`;
+  const horizon = addDays(today, 14);
 
-  const [subs, payments, accounts] = await Promise.all([
+  const [subs, payments, accounts, paychecks] = await Promise.all([
     loadSubscriptions(supabase, today),
     supabase.from("scheduled_payments").select("*").order("next_due_date"),
-    supabase.from("accounts").select("id, name, type, current_balance, statement_closing_day, payment_due_day").order("created_at").order("name"),
+    supabase.from("accounts").select("id, name, type, current_balance, credit_limit, statement_closing_day, payment_due_day").order("created_at").order("name"),
+    supabase.from("paychecks").select("pay_date, net_amount").order("pay_date", { ascending: false }).limit(60),
   ]);
-  if (payments.error) throw payments.error;
-  if (accounts.error) throw accounts.error;
+  for (const r of [payments, accounts, paychecks]) if (r.error) throw r.error;
 
-  const cards = accounts.data.filter((a) => a.type === "credit");
-  const lastDay = `${ym}-${String(month.days).padStart(2, "0")}`;
-  // Each subscription's next expected charge, unless the same amount is already a scheduled payment.
-  const expected: CalendarEvent[] = subs
-    .filter((s) => s.nextDate >= today && s.nextDate >= month.start && s.nextDate < end && !payments.data.some((p) => Math.abs(p.amount - s.amount) < 1))
-    .map((s) => ({ date: s.nextDate, kind: "subscription", title: s.merchant, amount: s.amount, sourceId: s.merchant + s.amount }));
-  const events = [...eventsBetween(month.start, lastDay, payments.data, cards).filter((e) => e.date < end), ...expected].sort((a, b) => a.date.localeCompare(b.date));
-  const byDay = new Map<string, CalendarEvent[]>();
-  for (const e of events) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
+  const cards = accounts.data!.filter((a) => a.type === "credit");
+  const next = nextPaycheck(paychecks.data!, today);
+
+  const toItem = (e: CalendarEvent): Item => {
+    const key = `${e.kind}-${e.sourceId}-${e.date}`;
+    if (e.kind === "closing") {
+      const card = cards.find((c) => c.id === e.sourceId)!;
+      // Same 29% target as Home and the card screen.
+      const pay = card.credit_limit ? Math.ceil(Math.round((card.current_balance - 0.29 * card.credit_limit) * 100) / 100) : 0;
+      const high = card.credit_limit ? card.current_balance / card.credit_limit > 0.3 : false;
+      return { key, date: e.date, kind: "closing", title: e.title, note: high ? `Pay ${formatMoney(pay)} before to report 29%` : "Balance gets reported", amount: card.current_balance };
+    }
+    if (e.kind === "payment") {
+      const p = payments.data!.find((x) => x.id === e.sourceId)!;
+      const account = accounts.data!.find((a) => a.id === p.account_id);
+      const short = account && account.type !== "credit" && account.current_balance < p.amount;
+      const note = [p.frequency === "once" ? "Once" : p.frequency === "yearly" ? "Yearly" : "Monthly", account && `from ${account.name}`, short && "balance won't cover it"];
+      return { key, date: e.date, kind: "bill", title: e.title, note: note.filter(Boolean).join(" · "), amount: e.amount };
+    }
+    return { key, date: e.date, kind: "bill", title: e.title, note: e.kind === "due" ? "Card payment due" : "Subscription (expected)", amount: e.amount };
+  };
+
+  // Everything from `from` to `to`: payments, card dates, subscriptions and paychecks.
+  const between = (from: string, to: string): Item[] => {
+    // A subscription that is already a scheduled payment shows once.
+    const expected: CalendarEvent[] = subs
+      .filter((s) => s.nextDate >= today && s.nextDate >= from && s.nextDate <= to && !payments.data!.some((p) => isSameBill(p, s)))
+      .map((s) => ({ date: s.nextDate, kind: "subscription", title: s.merchant, amount: s.amount, sourceId: s.merchant + s.amount }));
+    const money: Item[] = paychecks
+      .data!.filter((p) => p.pay_date >= from && p.pay_date <= to)
+      .map((p, i) => ({ key: `pay-${p.pay_date}-${i}`, date: p.pay_date, kind: "in", title: "Paycheck", note: "Deposited", amount: p.net_amount }));
+    if (next && next.date >= from && next.date <= to)
+      money.push({ key: "next-pay", date: next.date, kind: "in", title: "Paycheck", note: "Estimated from your last 4", amount: next.amount });
+    return [...eventsBetween(from, to, payments.data!, cards).map(toItem), ...expected.map(toItem), ...money].sort((a, b) => a.date.localeCompare(b.date));
+  };
+
+  const byDay = new Map<string, Item[]>();
+  for (const e of between(month.start, lastDay)) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
+
+  // Not marked paid yet, then the next two weeks.
+  const late: Item[] = payments.data!
+    .filter((p) => p.next_due_date < today)
+    .map((p) => ({ key: `late-${p.id}`, date: p.next_due_date, kind: "bill", title: p.name, note: "Overdue · not marked paid", amount: p.amount, overdue: true }));
+  const soon = [...late, ...between(today, horizon)];
 
   // Monday-first grid: blank cells before the 1st.
   const firstWeekday = (new Date(`${month.start}T00:00:00Z`).getUTCDay() + 6) % 7;
   const cells = [...Array(firstWeekday).fill(null), ...Array.from({ length: month.days }, (_, i) => i + 1)];
 
-  const accountName = (id: string | null) => accounts.data.find((a) => a.id === id);
-
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex items-center gap-1">
-        <Link href={`/calendar?m=${shiftMonth(ym, -1)}`} aria-label="Previous month" className="-ml-2 p-2 text-muted-foreground">
+    <div className="flex flex-col gap-4">
+      <header className="flex items-center">
+        <h1 className="screen-title flex-1">{ym.slice(0, 4) === today.slice(0, 4) ? month.label.split(" ")[0] : month.label}</h1>
+        <Link href={`/calendar?m=${shiftMonth(ym, -1)}`} aria-label="Previous month" className="flex size-11 items-center justify-center">
           <ChevronLeft className="size-5" />
         </Link>
-        <h1 className="flex-1 text-2xl font-semibold">{month.label}</h1>
-        <Link href={`/calendar?m=${shiftMonth(ym, 1)}`} aria-label="Next month" className="p-2 text-muted-foreground">
+        <Link href={`/calendar?m=${shiftMonth(ym, 1)}`} aria-label="Next month" className="-mr-3 flex size-11 items-center justify-center">
           <ChevronRight className="size-5" />
         </Link>
       </header>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-xs" role="grid" aria-label={`${month.label} calendar`}>
+      <div className="grid grid-cols-7 gap-y-1 rounded-2xl bg-card p-3 text-center" role="group" aria-label={`${month.label} calendar`}>
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-          <div key={i} className="py-1 text-muted-foreground" aria-hidden>
+          <div key={i} className="py-1 text-xs font-medium text-muted-foreground" aria-hidden>
             {d}
           </div>
         ))}
@@ -78,77 +116,96 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
           if (!day) return <div key={`b${i}`} />;
           const date = `${ym}-${String(day).padStart(2, "0")}`;
           const evs = byDay.get(date) ?? [];
+          const kinds = [...new Set(evs.map((e) => e.kind))];
           return (
             <div
               key={date}
-              className={cn(
-                "flex aspect-square flex-col items-center justify-center gap-0.5 rounded-lg",
-                date === today && "bg-foreground text-background",
-                evs.length > 0 && date !== today && "bg-muted"
-              )}
+              className={cn("flex h-12 flex-col items-center gap-1 rounded-xl pt-2", date === today ? "bg-foreground text-background" : date < today && "text-muted-foreground")}
               aria-label={`${formatShortDate(date)}${evs.length ? `: ${evs.map((e) => e.title).join(", ")}` : ""}`}
+              role="img"
             >
-              <span className="tabular-nums">{day}</span>
-              <span className="flex h-1.5 gap-0.5" aria-hidden>
-                {evs.slice(0, 3).map((e, j) => (
-                  <span key={j} className={cn("size-1.5 rounded-full", e.kind === "due" ? "bg-destructive" : e.kind === "closing" ? "bg-current opacity-40" : "bg-current")} />
+              <span className="amount text-sm">{day}</span>
+              <span className="flex gap-0.5" aria-hidden>
+                {kinds.map((k) => (
+                  <span key={k} className={cn("h-1 rounded-full", kinds.length > 1 ? "w-2.5" : "w-5", date === today && k === "bill" ? "bg-background" : BAR[k])} />
                 ))}
               </span>
             </div>
           );
         })}
       </div>
-      <p className="-mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-foreground" /> Payment</span>
-        <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-foreground/40" /> Card closes</span>
-        <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-destructive" /> Card due</span>
+
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+        {(["in", "bill", "closing"] as const).map((k) => (
+          <span key={k} className="flex items-center gap-1.5">
+            <span className={cn("h-1 w-4 rounded-full", BAR[k])} /> {k === "in" ? "Money in" : k === "bill" ? "Bill" : "Card closes"}
+          </span>
+        ))}
       </p>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="font-medium">This month</h2>
-        {events.length === 0 ? (
+      <section className="mt-2 flex flex-col gap-2">
+        <h2 className="section-label">Next 2 weeks</h2>
+        {soon.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing scheduled.</p>
         ) : (
-          <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-sm">
-            {events.map((e, i) => {
-              const p = e.kind === "payment" ? payments.data.find((x) => x.id === e.sourceId) : undefined;
-              const acct = p ? accountName(p.account_id) : undefined;
-              // A payment that the account's balance can't cover gets a warning.
-              const short = p && acct && acct.type !== "credit" && acct.current_balance < p.amount;
-              const isNext = p && p.next_due_date === e.date;
-              return (
-                <li key={`${e.date}-${e.sourceId}-${i}`} className="flex items-center gap-3 p-3">
-                  <div className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums">{formatShortDate(e.date)}</div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{e.title}</p>
-                    <p className={cn("text-xs", e.date < today && isNext ? "text-destructive" : "text-muted-foreground")}>
-                      {KIND_LABEL[e.kind]}
-                      {acct && ` · from ${acct.name}`}
-                      {e.date < today && isNext && " · not marked paid"}
-                      {short && <span className="text-destructive"> · balance {formatMoney(acct.current_balance)} won&apos;t cover it</span>}
-                    </p>
-                  </div>
-                  {e.amount !== null && <p className="text-sm font-medium tabular-nums">{formatMoney(e.amount)}</p>}
-                  {isNext && (
-                    <div className="flex">
-                      <form action={markPaid}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <Button type="submit" variant="outline" size="sm" aria-label={`Mark ${p.name} paid`}>Paid</Button>
-                      </form>
-                      <form action={deletePayment}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <ConfirmButton message={`Delete ${p.name}?`} variant="ghost" size="sm" aria-label={`Delete ${p.name}`}>✕</ConfirmButton>
-                      </form>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+          <ul className="flex flex-col divide-y rounded-2xl bg-card px-4">
+            {soon.map((e) => (
+              <li key={e.key} className="flex items-center gap-3 py-3">
+                <div className="w-9 shrink-0 text-center">
+                  <p className="text-[11px] text-muted-foreground uppercase">{e.overdue ? formatShortDate(e.date).split(" ")[0] : formatDay(e.date).split(",")[0]}</p>
+                  <p className="text-lg leading-tight">{Number(e.date.slice(8))}</p>
+                </div>
+                <span className={cn("w-1 self-stretch rounded-full", BAR[e.kind])} aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px]">{e.title}</p>
+                  <p className={cn("text-xs text-muted-foreground", e.overdue && "text-destructive")}>{e.note}</p>
+                </div>
+                {e.amount !== null && (
+                  <p className={cn("amount text-[15px]", e.kind === "in" && "text-positive")}>
+                    {e.kind === "in" ? "+" : ""}
+                    {formatMoney(e.amount)}
+                  </p>
+                )}
+              </li>
+            ))}
           </ul>
         )}
       </section>
 
-      <PaymentForm accounts={accounts.data.map((a) => ({ id: a.id, name: a.name }))} today={today} />
+      {payments.data!.length > 0 && (
+        <details>
+          <summary className="flex h-11 cursor-pointer list-none items-center text-sm text-primary [&::-webkit-details-marker]:hidden">
+            Mark paid or delete ({payments.data!.length})
+          </summary>
+          <ul className="flex flex-col divide-y rounded-2xl bg-card px-4">
+            {payments.data!.map((p) => (
+              <li key={p.id} className="flex items-center gap-2 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px]">{p.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDay(p.next_due_date)} · <span className="amount">{formatMoney(p.amount)}</span>
+                  </p>
+                </div>
+                <form action={markPaid}>
+                  <input type="hidden" name="id" value={p.id} />
+                  <Button type="submit" variant="outline" className="h-11" aria-label={`Mark ${p.name} paid`}>Paid</Button>
+                </form>
+                <form action={deletePayment}>
+                  <input type="hidden" name="id" value={p.id} />
+                  <ConfirmButton message={`Delete ${p.name}?`} variant="ghost" className="size-11" aria-label={`Delete ${p.name}`}>✕</ConfirmButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {cards.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Card dates come from Accounts. <Link href="/card" className="underline underline-offset-2">What closing and due dates mean</Link>.
+        </p>
+      )}
+
+      <PaymentForm accounts={accounts.data!.map((a) => ({ id: a.id, name: a.name }))} today={today} />
     </div>
   );
 }

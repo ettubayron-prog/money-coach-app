@@ -3,7 +3,8 @@
 import { useActionState, useState } from "react";
 import { saveAccount } from "./actions";
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS, type Account, type AccountType } from "@/lib/types";
-import { Field, FormMessage, NativeSelect, fieldClass, type ActionState } from "@/components/form";
+import { Field, FormMessage, fieldClass, type ActionState } from "@/components/form";
+import { Select } from "@/components/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -21,11 +22,11 @@ export function AccountForm({ account }: { account?: Account }) {
       </Field>
 
       <Field label="Type" htmlFor="type">
-        <NativeSelect id="type" name="type" value={type} onChange={(e) => setType(e.target.value as AccountType)}>
+        <Select id="type" name="type" value={type} onChange={(v) => setType(v as AccountType)}>
           {ACCOUNT_TYPES.map((t) => (
             <option key={t} value={t}>{ACCOUNT_TYPE_LABELS[t]}</option>
           ))}
-        </NativeSelect>
+        </Select>
       </Field>
 
       <Field label="Last 4 digits (optional)" htmlFor="last4" hint="Never enter the full card or account number.">

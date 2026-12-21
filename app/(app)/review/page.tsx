@@ -7,9 +7,9 @@ export default function ReviewPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-semibold">To review</h1>
+        <h1 className="screen-title">To review</h1>
         <p className="text-sm text-muted-foreground">
-          Tap ✓ if the guess is right, or pick another category. The app remembers your choice for that merchant.
+          Tap ✓ if the guess is right, or pick another category. The app remembers your choice, except for stores that sell a bit of everything.
         </p>
       </div>
       <Suspense fallback={<Loading />}>

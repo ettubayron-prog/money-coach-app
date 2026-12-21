@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { askForJson, AiUnavailableError, MODEL_FAST } from "./ai/claude";
+import { asksAlways, learnKey, matchRule } from "./rules";
 
 // Sorting spending into categories, in two steps:
 //   1. Your rules ("Chipotle → Eating out"). Free, instant, always win.
@@ -12,7 +13,6 @@ import { askForJson, AiUnavailableError, MODEL_FAST } from "./ai/claude";
 // so the same merchant never needs Claude (or you) again.
 
 type Client = SupabaseClient<Database>;
-type Rule = { text_pattern: string; category_id: string };
 type Candidate = { id: string; merchant: string; original_description: string; amount: number; accounts: { type: string } | null };
 
 const AI_BATCH = 100; // rows per Claude call
@@ -30,24 +30,10 @@ async function updateIds(
   }
 }
 
-// A rule's pattern is the merchant name in lowercase ("chipotle").
-export function ruleKey(merchant: string) {
-  return merchant.trim().toLowerCase();
-}
-
-export async function loadRules(supabase: Client): Promise<Rule[]> {
+export async function loadRules(supabase: Client) {
   const { data, error } = await supabase.from("categorization_rules").select("text_pattern, category_id");
   if (error) throw error;
-  // Longer patterns first, so "uber eats" wins over "uber".
-  return data.sort((a, b) => b.text_pattern.length - a.text_pattern.length);
-}
-
-// Same merchant, or the pattern appears in the bank's original text.
-export function matchRule(rules: Rule[], merchant: string, description: string): Rule | undefined {
-  const m = ruleKey(merchant);
-  // "uber eats" is food: a rule for "uber" (rides) must not catch it.
-  const d = description.toLowerCase().replace(/uber\s*\*?\s*eats/g, "eats");
-  return rules.find((r) => r.text_pattern === m) ?? rules.find((r) => r.text_pattern.length >= 4 && d.includes(r.text_pattern));
+  return data;
 }
 
 export type SortResult = { byRule: number; byAi: number; toReview: number; aiError: string | null };
@@ -77,7 +63,7 @@ export async function sortTransactions(supabase: Client, scope: { ids?: string[]
   const left: Candidate[] = [];
   for (const t of pending) {
     const rule = matchRule(rules, t.merchant, t.original_description);
-    if (rule) byCategory.set(rule.category_id, [...(byCategory.get(rule.category_id) ?? []), t.id]);
+    if (rule?.category_id) byCategory.set(rule.category_id, [...(byCategory.get(rule.category_id) ?? []), t.id]);
     // Already guessed by Claude and waiting for you: don't ask Claude again.
     else if (!t.category_id) left.push(t);
     else result.toReview++;
@@ -109,7 +95,8 @@ export async function sortTransactions(supabase: Client, scope: { ids?: string[]
         const a = byIndex.get(i);
         const category = a?.category ? categories.find((c) => c.name === a.category) : undefined;
         if (!category) return noIdea.push(t.id);
-        const target = a!.confidence === "high" ? sure : unsure;
+        // Always-ask stores wait for you however sure Claude is.
+        const target = a!.confidence === "high" && !asksAlways(rules, t.merchant, t.original_description) ? sure : unsure;
         target.set(category.id, [...(target.get(category.id) ?? []), t.id]);
       });
     });
@@ -189,33 +176,34 @@ ${examples.length ? `How this user sorted merchants before (follow these):\n${ex
   return answer.items;
 }
 
-// You picked a category in To review (or on Transactions): save it, remember
-// it as a rule for this merchant, and sort anything else waiting from it.
+// You picked a category in To review (or on Transactions): save it, and unless
+// this merchant is asked every time, remember it and sort anything else waiting.
 export async function setCategoryAndLearn(supabase: Client, transactionId: string, categoryId: string) {
   const { data: tx, error } = await supabase
     .from("transactions")
     .update({ category_id: categoryId, needs_review: false })
     .eq("id", transactionId)
-    .select("merchant")
+    .select("merchant, original_description")
     .single();
   if (error) throw error;
 
+  const key = learnKey(tx.merchant, tx.original_description);
+  if (!key || asksAlways(await loadRules(supabase), tx.merchant, tx.original_description)) return { merchant: tx.merchant, learned: false, alsoSorted: 0 };
+
   const { error: ruleError } = await supabase
     .from("categorization_rules")
-    .upsert(
-      { text_pattern: ruleKey(tx.merchant), category_id: categoryId, updated_at: new Date().toISOString() },
-      { onConflict: "user_id,text_pattern" }
-    );
+    .upsert({ text_pattern: key, category_id: categoryId, updated_at: new Date().toISOString() }, { onConflict: "user_id,text_pattern" });
   if (ruleError) throw ruleError;
 
-  // Others from the same merchant that still wait for review.
-  const { data: same, error: sameError } = await supabase
+  // Others that this new rule covers and that still wait for review.
+  const { data: waiting, error: waitingError } = await supabase
     .from("transactions")
-    .update({ category_id: categoryId, needs_review: false })
+    .select("id, original_description")
     .eq("type", "expense")
     .eq("merchant", tx.merchant)
-    .eq("needs_review", true)
-    .select("id");
-  if (sameError) throw sameError;
-  return { merchant: tx.merchant, alsoSorted: same.length };
+    .eq("needs_review", true);
+  if (waitingError) throw waitingError;
+  const ids = waiting.filter((t) => learnKey(tx.merchant, t.original_description) === key).map((t) => t.id);
+  await updateIds(supabase, ids, { category_id: categoryId, needs_review: false });
+  return { merchant: tx.merchant, learned: true, alsoSorted: ids.length };
 }

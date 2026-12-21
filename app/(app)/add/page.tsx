@@ -11,20 +11,16 @@ export default function AddPage() {
     <>
       <PageHeader
         title="Add"
-        action={<Link href="/transactions" className="text-sm text-muted-foreground underline-offset-4 hover:underline">History</Link>}
+        action={<Link href="/transactions" className="flex h-11 items-center text-sm text-primary">History</Link>}
       />
-      <QuickEntryForm />
-      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />or fill in the details<span className="h-px flex-1 bg-border" />
-      </div>
       <Suspense fallback={<Loading />}>
-        <AddForm />
+        <AddForms />
       </Suspense>
     </>
   );
 }
 
-async function AddForm() {
+async function AddForms() {
   const supabase = await createClient();
   const [accounts, categories] = await Promise.all([
     supabase.from("accounts").select("id, name, type").order("created_at").order("name"),
@@ -33,5 +29,17 @@ async function AddForm() {
   if (accounts.error) throw accounts.error;
   if (categories.error) throw categories.error;
 
-  return <EntryForm accounts={accounts.data} categories={categories.data} today={todayNY()} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <QuickEntryForm categories={categories.data} />
+      <details>
+        <summary className="flex h-11 cursor-pointer list-none items-center text-sm text-primary [&::-webkit-details-marker]:hidden">
+          Or fill in the details
+        </summary>
+        <div className="pt-2">
+          <EntryForm accounts={accounts.data} categories={categories.data} today={todayNY()} />
+        </div>
+      </details>
+    </div>
+  );
 }

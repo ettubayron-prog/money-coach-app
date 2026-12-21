@@ -4,7 +4,7 @@ import { formatMoney } from "@/lib/format";
 import { formatShortDate } from "@/lib/dates";
 import { PageHeader, Loading } from "@/components/page-header";
 import { MerchantIcon } from "@/components/merchant-icon";
-import { NativeSelect } from "@/components/form";
+import { Select } from "@/components/select";
 import { Button } from "@/components/ui/button";
 import { moveMerchant, moveOne } from "./actions";
 
@@ -45,12 +45,12 @@ async function List() {
     <>
       <input type="hidden" name="from" value={other.id} />
       <div className="min-w-0 flex-1">
-        <NativeSelect name="category_id" required defaultValue="" aria-label={label}>
+        <Select name="category_id" required defaultValue="" aria-label={label}>
           <option value="" disabled>Move to…</option>
           {targets.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
-        </NativeSelect>
+        </Select>
       </div>
       <Button type="submit" variant="outline" className="h-11">Move</Button>
     </>
@@ -59,7 +59,7 @@ async function List() {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        {formatMoney(total(data))} in {data.length} purchases, all time. Moving a store takes all its purchases and sorts the next ones there too. Need
+        {formatMoney(total(data))} in {data.length} purchases, all time. Moving a store takes all its purchases. Big stores and Zelle are still asked each time. Need
         a new category, like Family? Add it on Budgets first.
       </p>
       <ul className="flex flex-col gap-3">

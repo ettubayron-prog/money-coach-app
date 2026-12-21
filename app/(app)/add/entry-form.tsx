@@ -3,7 +3,8 @@
 import { useActionState, useState } from "react";
 import { addEntry } from "./actions";
 import type { Account, Category } from "@/lib/types";
-import { Field, FormMessage, NativeSelect, fieldClass, type ActionState } from "@/components/form";
+import { Field, FormMessage, fieldClass, type ActionState } from "@/components/form";
+import { Select } from "@/components/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,7 @@ export function EntryForm(props: {
             role="radio"
             aria-checked={type === t}
             onClick={() => setType(t)}
-            className={cn("h-9 rounded-xl text-sm capitalize", type === t ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
+            className={cn("h-11 rounded-xl text-sm capitalize", type === t ? "bg-card font-medium" : "text-muted-foreground")}
           >
             {t === "expense" ? "Spent" : "Received"}
           </button>
@@ -61,29 +62,29 @@ export function EntryForm(props: {
 
       {type === "expense" && (
         <Field label="Category" htmlFor="category_id" hint="Leave on “Sort it for me” and it goes to the review inbox.">
-          <NativeSelect id="category_id" name="category_id" defaultValue="">
+          <Select id="category_id" name="category_id" defaultValue="">
             <option value="">Sort it for me</option>
             {props.categories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
-          </NativeSelect>
+          </Select>
         </Field>
       )}
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Account" htmlFor="account_id">
-          <NativeSelect id="account_id" name="account_id" defaultValue={defaultAccount}>
+          <Select id="account_id" name="account_id" defaultValue={defaultAccount}>
             {props.accounts.map((a) => (
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
-          </NativeSelect>
+          </Select>
         </Field>
         <Field label="Date" htmlFor="date">
           <Input id="date" name="date" type="date" defaultValue={props.today} required className={fieldClass} />
         </Field>
       </div>
 
-      <Button type="submit" disabled={pending} className="h-12 text-base">
+      <Button type="submit" disabled={pending} className="h-12 bg-foreground text-base text-background hover:bg-foreground/90">
         {pending ? "Saving…" : "Save"}
       </Button>
       <FormMessage state={state} />

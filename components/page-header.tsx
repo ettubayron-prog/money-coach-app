@@ -5,11 +5,11 @@ export function PageHeader({ title, back, action }: { title: string; back?: stri
   return (
     <div className="mb-4 flex items-center gap-2">
       {back && (
-        <Link href={back} aria-label="Back" className="-ml-2 p-2 text-muted-foreground">
+        <Link href={back} aria-label="Back" className="-ml-3 flex size-11 items-center justify-center text-muted-foreground">
           <ChevronLeft className="size-5" />
         </Link>
       )}
-      <h1 className="flex-1 text-2xl font-semibold">{title}</h1>
+      <h1 className="flex-1 screen-title">{title}</h1>
       {action}
     </div>
   );

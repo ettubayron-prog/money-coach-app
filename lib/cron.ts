@@ -1,4 +1,5 @@
 import "server-only";
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
@@ -10,7 +11,10 @@ import { createAdminClient } from "./supabase/admin";
 export function checkCronSecret(request: NextRequest): NextResponse | null {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "CRON_SECRET is not set" }, { status: 500 });
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+  // timingSafeEqual needs equal lengths, and doesn't leak how much of a guess was right.
+  const given = Buffer.from(request.headers.get("authorization") ?? "");
+  const wanted = Buffer.from(`Bearer ${secret}`);
+  if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return null;

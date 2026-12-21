@@ -21,7 +21,7 @@ export async function savingsIdeas(supabase: Client, userId: string, today: stri
   const [txs, categories] = await Promise.all([
     supabase
       .from("transactions")
-      .select("date, merchant, amount, original_description, category_id, type, accounts(type)")
+      .select("date, merchant, amount, original_description, category_id, type, accounts(type), splits:transaction_splits(category_id, amount)")
       .eq("user_id", userId)
       .neq("type", "transfer")
       .gte("date", addDays(today, -400))
@@ -87,7 +87,7 @@ export async function savingsIdeas(supabase: Client, userId: string, today: stri
     categories: categories.data,
     transactions: txs.data
       .filter((t) => t.date.startsWith(lastMonth))
-      .map((t, i) => ({ id: String(i), date: t.date, merchant: t.merchant, amount: t.amount, type: t.type, category_id: t.category_id, account_type: t.accounts?.type ?? "" })),
+      .map((t, i) => ({ id: String(i), date: t.date, merchant: t.merchant, amount: t.amount, type: t.type, category_id: t.category_id, splits: t.splits, account_type: t.accounts?.type ?? "" })),
   });
   for (const r of month.rows.filter((x) => x.pace === "over" && x.id)) {
     ideas.push({

@@ -6,6 +6,8 @@
 // Well-known merchants whose bank descriptions vary a lot.
 const KNOWN: [RegExp, string][] = [
   [/\b(MTA|OMNY|NYCT)\b/i, "MTA (OMNY)"],
+  // Prime is a subscription, so it stays apart from shopping.
+  [/\b(AMAZON|AMZN) PRIME\b|\bPRIME VIDEO\b/i, "Amazon Prime"],
   [/\b(AMAZON|AMZN)\b/i, "Amazon"],
   [/\bTRADER JOE/i, "Trader Joe's"],
   [/\bUBER\s*\*?\s*EATS\b/i, "Uber Eats"],
@@ -24,6 +26,7 @@ const KNOWN: [RegExp, string][] = [
   [/\bDUNKIN\b/i, "Dunkin'"],
   [/\bMCDONALD'?S\b/i, "McDonald's"],
   [/\bTARGET\b/i, "Target"],
+  [/\bWAL-?MART\b|\bWM SUPERCENTER\b/i, "Walmart"],
   [/\bWHOLE ?FOODS\b/i, "Whole Foods"],
   [/\b(PAYMENT THANK YOU|CHASE CREDIT CRD|PAYMENT TO CHASE CARD)\b/i, "Card payment"],
   [/\bVENMO\b/i, "Venmo"],
@@ -34,12 +37,25 @@ const KNOWN: [RegExp, string][] = [
 const PREFIXES = /^(SQ \*|TST\* ?|SP \*?|PAYPAL \*|PP\*|POS |DEBIT CARD PURCHASE |PURCHASE AUTHORIZED ON \d\d\/\d\d )/i;
 const TRAILING = /\s+(NEW YORK|BROOKLYN|QUEENS|BRONX|STATEN ISLAND|NYC|NY|NJ|CT|PA|CA|USA|US|ST|AVE|BLVD|RD|LLC|INC)$/i;
 
-export function cleanMerchant(description: string): string {
+const BRANDS = new Set(KNOWN.map(([, name]) => name.toLowerCase()));
+
+// True for the names above, which are already exact: "Uber Eats" is not "Uber".
+export function isKnownBrand(merchant: string): boolean {
+  return BRANDS.has(merchant.trim().toLowerCase());
+}
+
+// redactNumbers() turns long numbers into "••1234"; that tail isn't part of a name.
+export function stripRedaction(text: string): string {
+  return text.replace(/••\d{0,4}/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export function cleanMerchant(raw: string): string {
+  const description = stripRedaction(raw);
   const known = KNOWN.find(([pattern]) => pattern.test(description));
   if (known) return known[1];
 
   // Bank reference tails like "PPD ID: 4760039224" or "WEB ID: …".
-  let s = description.trim().replace(PREFIXES, "").replace(/\s+(PPD|WEB|CCD|TEL) ID:.*$/i, "");
+  let s = description.replace(PREFIXES, "").replace(/\s+(PPD|WEB|CCD|TEL) ID:.*$/i, "");
   s = s.replace(/[#*]+/g, " ");
   // Drop store numbers, phone numbers and reference codes (anything with digits).
   s = s.replace(/\b\S*\d\S*\b/g, " ");
@@ -49,7 +65,7 @@ export function cleanMerchant(description: string): string {
   s = s.replace(/[\s\-–,.]+$/, "").trim();
 
   const words = s.split(" ").slice(0, 3).join(" ");
-  if (!words) return description.trim().slice(0, 40);
+  if (!words) return (description || raw.trim()).slice(0, 40);
   return words
     .toLowerCase()
     .replace(/(^|[\s'-])\S/g, (c) => c.toUpperCase())
