@@ -6,7 +6,7 @@
 //                                 settings and the AI usage log, which is real money)
 //
 // Run demo:clear before you start entering your real data.
-// Dates are moved so the data always ends today.
+// Dates are built around today: three full months plus this month so far.
 // Uses the secret key from .env.local, so it only runs on your computer.
 
 import { createClient } from "@supabase/supabase-js";
@@ -32,13 +32,39 @@ async function getUserId(): Promise<string> {
   return user.id;
 }
 
-// The data below is written as if today were Oct 20, 2026; slide it to the real today.
 const TODAY = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-const SHIFT = Math.round((Date.parse(TODAY) - Date.parse("2026-10-20")) / 86_400_000);
-const shift = (date: string) => new Date(Date.parse(date) + SHIFT * 86_400_000).toISOString().slice(0, 10);
+const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+// Day `day` of the month `offset` months from this one.
+const dayOf = (offset: number, day: number) =>
+  new Date(Date.UTC(Number(TODAY.slice(0, 4)), Number(TODAY.slice(5, 7)) - 1 + offset, day)).toISOString().slice(0, 10);
+const nextDayOf = (day: number) => (dayOf(0, day) > TODAY ? dayOf(0, day) : dayOf(1, day));
 
-// Keeps the fake student's spending a bit under their pay, so the Home screen looks healthy.
-const SPEND_SCALE = 0.6;
+// One month of a part-time student's spending: $60 eating out, $20 groceries, $80 everything else.
+// [day, description, category, amount]
+const MONTH: [number, string, string, number][] = [
+  [1, "MINT MOBILE 800-683-7392", "Phone", 15],
+  [2, "CHIPOTLE 2291", "Eating", 13.25],
+  [3, "MTA*NYCT PAYGO", "Transportation", 14.5],
+  [5, "SPOTIFY USA", "Subscriptions", 5.99],
+  [6, "TRADER JOE S #540 NEW YORK NY", "Food", 12.4],
+  [8, "SQ *JOE'S PIZZA 4421 NEW YORK NY", "Eating", 6.5],
+  [11, "UNIQLO 34TH ST", "Clothing", 14.9],
+  [13, "HALAL GUYS 53RD ST", "Eating", 11],
+  [15, "MTA*NYCT PAYGO", "Transportation", 14.5],
+  [17, "CHIPOTLE 2291", "Eating", 12.75],
+  [20, "KEY FOOD 1123 BROOKLYN NY", "Food", 7.6],
+  [22, "AMC 34TH ST 14", "Fun", 15.11],
+  [23, "CHIPOTLE 2291", "Eating", 11],
+  [27, "SQ *JOE'S PIZZA 4421 NEW YORK NY", "Eating", 5.5],
+];
+
+// Amounts move between two purchases of the same category (by day), so a month's totals
+// stay put and ordinary shopping isn't mistaken for a subscription.
+const VARY: Record<number, number[]> = {
+  6: [0, 1.5, -1.2, 2.6], 20: [0, -1.5, 1.2, -2.6], // groceries
+  13: [0, 2, -2, 4], 2: [0, -2, 2, -4], // eating out
+  11: [0, 5, -3, 9], 22: [0, -5, 3, -9], // clothing and fun
+};
 
 function must<T>(result: { data: T | null; error: unknown }): T {
   if (result.error) throw result.error;
@@ -53,8 +79,11 @@ async function clear(userId: string) {
   ] as const) {
     must(await supabase.from(table).delete().eq("user_id", userId));
   }
+  // Only the rows the demo added: a score or card you typed in stays.
+  must(await supabase.from("credit_scores").delete().eq("user_id", userId).eq("source", "demo"));
+  must(await supabase.from("card_profiles").delete().eq("user_id", userId).eq("notes", "demo"));
   must(await supabase.from("user_settings").update({ take_home_percent: 82 }).eq("user_id", userId));
-  console.log("Cleared. Categories, settings and the AI usage log were kept (take-home reset to 82%).");
+  console.log("Cleared. Categories, settings, your own credit goals data and the AI usage log were kept (take-home reset to 82%).");
 }
 
 async function seedDemo(userId: string) {
@@ -71,12 +100,14 @@ async function seedDemo(userId: string) {
     .select("id, type")
     .single();
   if (checkingError) throw checkingError;
+  // The most recent 25th before today.
+  const lastStatement = dayOf(0, 25) < TODAY ? dayOf(0, 25) : dayOf(-1, 25);
   const { data: card, error: cardError } = await supabase
     .from("accounts")
     .insert({
-      user_id: userId, name: "Chase card (demo)", type: "credit", current_balance: 352.4, credit_limit: 1000,
+      user_id: userId, name: "Chase card (demo)", type: "credit", current_balance: 86.4, credit_limit: 1000,
       statement_closing_day: 25, payment_due_day: 22, last4: "2222",
-      last_statement_balance: 286.4, last_statement_date: shift("2026-09-25"),
+      last_statement_balance: 145, last_statement_date: lastStatement,
     })
     .select("id, type")
     .single();
@@ -87,54 +118,38 @@ async function seedDemo(userId: string) {
     description: string; category?: string; recurring?: boolean; review?: boolean;
   };
   const rows: Row[] = [];
-  const months = [
-    { ym: "2026-08", days: 31 },
-    { ym: "2026-09", days: 30 },
-    { ym: "2026-10", days: 20 }, // up to "today" (Oct 20)
-  ];
-  const day = (ym: string, d: number) => `${ym}-${String(d).padStart(2, "0")}`;
-
-  months.forEach(({ ym, days }, i) => {
-    const spend = (description: string, category: string, min: number, max: number, count: number, recurring = false) => {
-      for (let n = 0; n < count; n++) {
-        rows.push({ accountId: card.id, date: day(ym, 1 + Math.floor(rand() * days)), amount: Math.round(between(min, max) * SPEND_SCALE * 100) / 100, type: "expense", description, category, recurring });
-      }
-    };
-    spend("TRADER JOE S #540 NEW YORK NY", "Food", 28, 56, 4);
-    spend("KEY FOOD 1123 BROOKLYN NY", "Food", 12, 30, 2);
-    // Eating out creeps up each month, so October shows as "over".
-    spend("CHIPOTLE 2291", "Eating", 11, 15, 3 + i * 2);
-    spend("SQ *JOE'S PIZZA 4421 NEW YORK NY", "Eating", 4, 9, 2 + i);
-    spend("MTA*NYCT PAYGO", "Transportation", 34, 34, Math.min(4, Math.ceil(days / 7)), true);
-    rows.push({ accountId: card.id, date: day(ym, 5), amount: 5.99, type: "expense", description: "SPOTIFY USA", category: "Subscriptions", recurring: true });
-    rows.push({ accountId: checking.id, date: day(ym, 1), amount: 40, type: "expense", description: "MINT MOBILE 800-683-7392", category: "Phone", recurring: true });
-    if (i < 2) spend("HUNTER COLLEGE BOOKSTORE", "School", 35, 80, 1);
-    spend("UNIQLO 34TH ST", "Clothing", 25, 45, 1);
-    spend("AMC 34TH ST 14", "Fun", 15, 20, 1);
-    // Paying last month's statement in full: a transfer on both accounts.
-    if (i > 0) {
-      const paid = i === 1 ? 241.75 : 286.4;
-      rows.push({ accountId: checking.id, date: day(ym, 20), amount: paid, type: "transfer", description: "CHASE CREDIT CRD AUTOPAY" });
-      rows.push({ accountId: card.id, date: day(ym, 20), amount: paid, type: "transfer", description: "Payment Thank You-Mobile" });
+  for (const offset of [-3, -2, -1, 0]) {
+    for (const [day, description, category, amount] of MONTH) {
+      const date = dayOf(offset, day);
+      if (date > TODAY) continue;
+      const phone = category === "Phone";
+      const recurring = phone || category === "Subscriptions";
+      const varied = Math.round((amount + (VARY[day]?.[offset + 3] ?? 0)) * 100) / 100;
+      rows.push({ accountId: phone ? checking.id : card.id, date, amount: varied, type: "expense", description, category, recurring });
     }
-  });
+  }
+  // Every statement is paid in full a few days after it closes: a transfer on both accounts.
+  for (const offset of [-3, -2, -1, 0]) {
+    const closed = dayOf(offset, 25);
+    if (closed > lastStatement) continue;
+    const date = addDays(closed, 3) > TODAY ? TODAY : addDays(closed, 3);
+    rows.push({ accountId: checking.id, date, amount: 145, type: "transfer", description: "CHASE CREDIT CRD AUTOPAY" });
+    rows.push({ accountId: card.id, date, amount: 145, type: "transfer", description: "Payment Thank You-Mobile" });
+  }
   // Two purchases waiting in the review inbox.
-  rows.push({ accountId: card.id, date: "2026-10-18", amount: 23.5, type: "expense", description: "BKLYN LARDER LLC", review: true });
-  rows.push({ accountId: card.id, date: "2026-10-19", amount: 9.75, type: "expense", description: "SQ *GREENPOINT KIOSK", review: true });
+  rows.push({ accountId: card.id, date: addDays(TODAY, -2), amount: 8.5, type: "expense", description: "BKLYN LARDER LLC", review: true });
+  rows.push({ accountId: card.id, date: addDays(TODAY, -1), amount: 4.75, type: "expense", description: "SQ *GREENPOINT KIOSK", review: true });
 
   // Paychecks every other Friday; hours vary 20–25.
-  const paychecks = [
-    ["2026-08-07", 22], ["2026-08-21", 25], ["2026-09-04", 20],
-    ["2026-09-18", 24], ["2026-10-02", 21.5], ["2026-10-16", 23],
-  ] as const;
+  // The last one was 4 days ago.
+  const paychecks = [22, 25, 20, 24, 21.5, 23].map((hours, i) => [addDays(TODAY, -74 + i * 14), hours] as const);
   const paycheckRows = paychecks.map(([written, hours]) => {
     const gross = Math.round(hours * 19.25 * 100) / 100;
     const net = Math.round(gross * between(0.85, 0.87) * 100) / 100;
     rows.push({ accountId: checking.id, date: written, amount: net, type: "income", description: `Paycheck · ${hours} h` });
-    return { date: shift(written), hours, gross, net };
+    return { date: written, hours, gross, net };
   });
 
-  for (const r of rows) r.date = shift(r.date);
   const hashed = hashBatch(rows);
   const inserted = must(
     await supabase
@@ -174,17 +189,28 @@ async function seedDemo(userId: string) {
 
   must(
     await supabase.from("savings_goals").insert([
-      { user_id: userId, name: "Emergency fund", target_amount: 1000, current_amount: 220, target_date: shift("2027-05-31") },
-      { user_id: userId, name: "New laptop", target_amount: 900, current_amount: 150, target_date: shift("2027-01-15") },
+      { user_id: userId, name: "Emergency fund", target_amount: 1000, current_amount: 720, target_date: addDays(TODAY, 223) },
+      { user_id: userId, name: "New laptop", target_amount: 900, current_amount: 600, target_date: addDays(TODAY, 87) },
     ])
   );
   must(
     await supabase.from("scheduled_payments").insert([
-      { user_id: userId, name: "Mint Mobile", amount: 40, frequency: "monthly", next_due_date: shift("2026-11-01"), account_id: checking.id },
-      { user_id: userId, name: "Spotify", amount: 5.99, frequency: "monthly", next_due_date: shift("2026-11-05"), account_id: card.id },
-      { user_id: userId, name: "Spring tuition fee", amount: 175, frequency: "once", next_due_date: shift("2026-11-15"), account_id: checking.id },
+      { user_id: userId, name: "Mint Mobile", amount: 15, frequency: "monthly", next_due_date: nextDayOf(1), account_id: checking.id },
+      { user_id: userId, name: "Spotify", amount: 5.99, frequency: "monthly", next_due_date: nextDayOf(5), account_id: card.id },
+      { user_id: userId, name: "Spring tuition fee", amount: 175, frequency: "once", next_due_date: addDays(TODAY, 26), account_id: checking.id },
     ])
   );
+
+  // Ten months with a first card, a good score: ready for the next step on Credit goals.
+  must(await supabase.from("credit_scores").insert([
+    { user_id: userId, scored_on: addDays(TODAY, -40), score: 704, source: "demo" },
+    { user_id: userId, scored_on: addDays(TODAY, -10), score: 712, source: "demo" },
+  ]));
+  must(await supabase.from("card_profiles").insert({
+    user_id: userId, name: "Chase Freedom Rise", role: "current", annual_fee: 0, base_rate: 1.5,
+    url: "https://creditcards.chase.com/cash-back-credit-cards/freedom/rise", verified_on: "2026-12-21",
+    opened_on: dayOf(-10, 12), notes: "demo",
+  }));
 
   console.log(`Demo data added: 2 accounts, ${inserted.length} transactions, ${paycheckRows.length} paychecks, 2 goals, 3 scheduled payments.`);
 }

@@ -93,8 +93,8 @@ Useful scripts:
 | `npm test` | Unit tests (RLS test runs only against a local Supabase, see Testing) |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Checks CI runs on every push |
 | `npm run media` | Rebuilds `docs/screenshots` and `docs/demo.mp4` (needs `npx supabase start`; clears and reseeds the local demo user) |
-| `npm run demo:seed` | Adds ~3 months of fake data to try every screen |
-| `npm run demo:clear -- --yes` | Deletes all accounts, transactions, paychecks, goals, payments, rules and bank connections. Keeps categories, settings, the AI usage log and credit goals data. Run it before entering real data |
+| `npm run demo:seed` | Adds ~4 months of fake data to try every screen |
+| `npm run demo:clear -- --yes` | Deletes all accounts, transactions, paychecks, goals, payments, rules and bank connections. Keeps categories, settings, the AI usage log and the credit goals data you entered yourself (demo score and card are removed). Run it before entering real data |
 | `npm run db:types` | Regenerates `lib/database.types.ts` after a database change |
 
 ## Environment variables
