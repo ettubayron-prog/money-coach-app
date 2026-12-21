@@ -1,5 +1,7 @@
 # Money Coach
 
+[![CI](https://github.com/ettubayron-prog/money-coach-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ettubayron-prog/money-coach-app/actions/workflows/ci.yml)
+
 A phone-first budgeting app that imports bank data, sorts spending with Claude and emails you before a bill is due.
 
 ## Why I built it
@@ -8,7 +10,7 @@ I built it to see where my own money goes and to catch ways to save, like a stud
 
 ## Screenshots
 
-Fake data from `npm run demo:seed`.
+Fake data from `npm run demo:seed`. `npm run media` retakes them against a local Supabase; no Claude key is used, so the one-line entry is typed but not sent.
 
 | Home | Quick add | Import |
 |---|---|---|
@@ -18,7 +20,7 @@ Fake data from `npm run demo:seed`.
 |---|---|---|
 | ![Credit goals](docs/screenshots/credit-goals.png) | ![Calendar](docs/screenshots/calendar.png) | ![Savings goals](docs/screenshots/goals.png) |
 
-[Watch the 40-second demo](docs/demo.mp4): Home, one-line add, CSV import preview, credit goals.
+[Watch the 30-second demo](docs/demo.mp4): Home, adding a purchase, CSV import preview, credit goals, calendar, savings goals.
 
 ## What it does
 
@@ -90,6 +92,7 @@ Useful scripts:
 | `npm run dev` | Development server |
 | `npm test` | Unit tests (RLS test runs only against a local Supabase, see Testing) |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Checks CI runs on every push |
+| `npm run media` | Rebuilds `docs/screenshots` and `docs/demo.mp4` (needs `npx supabase start`; clears and reseeds the local demo user) |
 | `npm run demo:seed` | Adds ~3 months of fake data to try every screen |
 | `npm run demo:clear -- --yes` | Deletes all accounts, transactions, paychecks, goals, payments, rules and bank connections. Keeps categories, settings, the AI usage log and credit goals data. Run it before entering real data |
 | `npm run db:types` | Regenerates `lib/database.types.ts` after a database change |

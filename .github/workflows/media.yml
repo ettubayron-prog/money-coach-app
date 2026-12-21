@@ -1,0 +1,42 @@
+# Retakes the README screenshots and demo video from sample data on every push to main.
+# No loop: docs/ changes are ignored, and pushes made with GITHUB_TOKEN don't start workflows.
+name: Media
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: media
+  cancel-in-progress: true
+
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,mailpit
+      - run: npm run media
+      - name: Commit if a screenshot changed
+        run: |
+          # The video is re-encoded every run, so the screenshots decide.
+          if git diff --quiet -- docs/screenshots; then
+            echo "Screenshots unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots docs/demo.mp4
+          git commit -m "Update screenshots and demo video"
+          git pull --rebase
+          git push
