@@ -1,3 +1,4 @@
+import { typeLabel } from "../lib/format.ts";
 import { readFileSync } from "node:fs";
 import ExcelJS from "exceljs";
 import Papa from "papaparse";
@@ -51,5 +52,14 @@ describe("parse", () => {
   });
   it("cuts card and account numbers to 4 digits, leaving short numbers", () => {
     expect(redactNumbers("STORE 08812 CARD 4111 1111 1111 1234")).toBe("STORE 08812 CARD ••1234");
+  });
+});
+
+describe("typeLabel", () => {
+  it("calls money back on a credit card a refund, and leaves the rest alone", () => {
+    expect(typeLabel("income", "credit")).toBe("refund");
+    expect(typeLabel("income", "checking")).toBe("income");
+    expect(typeLabel("expense", "credit")).toBe("expense");
+    expect(typeLabel("transfer", "credit")).toBe("transfer");
   });
 });

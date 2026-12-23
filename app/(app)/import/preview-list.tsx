@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { PreviewRow } from "@/lib/import/commit";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, typeLabel } from "@/lib/format";
 import { formatShortDate } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,8 +10,9 @@ import { cn } from "@/lib/utils";
 const STATUS_LABEL = { new: "New", duplicate: "Already imported", logged: "You logged this" } as const;
 
 // Shows what will happen before anything is saved.
-export function PreviewList({ preview, saving, onSave, onCancel }: {
+export function PreviewList({ preview, accountType, saving, onSave, onCancel }: {
   preview: PreviewRow[];
+  accountType?: string;
   saving: boolean;
   onSave: (includeLogged: boolean) => void;
   onCancel: () => void;
@@ -42,7 +43,7 @@ export function PreviewList({ preview, saving, onSave, onCancel }: {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{r.merchant}</p>
               <p className="truncate text-xs text-muted-foreground">
-                {formatShortDate(r.date)} · {r.type} ·{" "}
+                {formatShortDate(r.date)} · {typeLabel(r.type, accountType)} ·{" "}
                 {r.paycheck
                   ? r.paycheck.estimated
                     ? "Your logged paycheck · bank amount replaces the estimate"

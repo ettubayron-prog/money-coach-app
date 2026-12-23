@@ -72,7 +72,7 @@ export function ImportClient({ accounts, userId }: { accounts: Pick<Account, "id
       </Field>
 
       {pending ? (
-        <PreviewList preview={pending.preview} saving={busy} onSave={save} onCancel={() => setPending(null)} />
+        <PreviewList preview={pending.preview} accountType={accounts.find((a) => a.id === accountId)?.type} saving={busy} onSave={save} onCancel={() => setPending(null)} />
       ) : mode === "sheet" ? (
         <SheetImport accountId={accountId} accountType={accounts.find((a) => a.id === accountId)?.type} onPreview={setPending} onMessage={setMessage} />
       ) : (
