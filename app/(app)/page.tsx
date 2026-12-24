@@ -32,7 +32,6 @@ function HomeSkeleton() {
       <div className="flex h-11 items-center">
         <div className="h-4 w-36 rounded bg-border" />
       </div>
-      <div className="h-13 w-66 rounded-full bg-muted" />
       <div className="flex flex-col gap-2">
         <div className="h-6 w-44 rounded bg-border" />
         <div className="h-15 w-60 rounded-xl bg-border" />
@@ -132,16 +131,6 @@ async function Home() {
           <User className="size-5" aria-hidden />
         </Link>
       </header>
-
-      <div className="flex w-fit rounded-full bg-muted p-1 text-sm font-medium">
-        {/* Until-payday mode isn't built yet. */}
-        <button type="button" disabled className="h-11 rounded-full px-4 text-muted-foreground">
-          Until payday (soon)
-        </button>
-        <span aria-current="true" className="flex h-11 items-center rounded-full bg-card px-4">
-          This month
-        </span>
-      </div>
 
       <section aria-label="Safe to spend" className="flex flex-col gap-2">
         <p className="text-muted-foreground">{!hasCash ? "Left this month" : safe < 0 ? "You're short this month" : "Safe to spend this month"}</p>

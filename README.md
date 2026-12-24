@@ -2,7 +2,11 @@
 
 [![CI](https://github.com/ettubayron-prog/money-coach-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ettubayron-prog/money-coach-app/actions/workflows/ci.yml)
 
-A phone-first budgeting app that imports bank data, sorts spending with Claude and warns me before a bill is due.
+**Know what you can spend today.** One number on the home screen: cash, minus what I owe on cards, minus the bills due in the next 14 days, capped by what is left in the month's budget.
+
+<img src="docs/screenshots/home.png" width="300" alt="Home screen: safe to spend this month and budgets">
+
+It is a phone-first budgeting app that imports bank data, sorts spending with Claude and warns me before a bill is due. There is no live demo, because login is restricted to one person. The [30-second demo video](docs/demo.mp4) uses sample data.
 
 ## Why I built it
 

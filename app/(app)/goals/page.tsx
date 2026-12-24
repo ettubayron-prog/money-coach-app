@@ -88,13 +88,14 @@ async function Goals() {
               </div>
               <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
                 <span>{formatMoney(g.current_amount)} / {formatMoney(g.target_amount)}</span>
-                <span>{formatMoney(plan.remaining)} to go</span>
+                {plan.status !== "done" && <span>{formatMoney(plan.remaining)} to go</span>}
               </div>
               {plan.status !== "done" && plan.status !== "past due" && (
                 <p className="text-sm tabular-nums">
                   {formatMoney(plan.perMonth)}/month · {formatMoney(plan.perPaycheck)}/paycheck
                 </p>
               )}
+              {plan.status === "done" && <p className="text-lg font-semibold text-positive">You saved all of it.</p>}
               {plan.status === "behind" && (
                 <p className="text-xs text-warning">
                   {formatMoney(plan.behindBy)} behind where a steady pace would be today.
