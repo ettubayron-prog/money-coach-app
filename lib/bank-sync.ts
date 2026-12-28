@@ -4,7 +4,7 @@ import type { Database } from "./database.types";
 import { createAdminClient } from "./supabase/admin";
 import { decryptToken, encryptToken } from "./token-crypto";
 import { exchangePublicToken, getAccounts, PlaidError, removeItem, syncTransactions, type PlaidAccount } from "./plaid";
-import { applySync, type AccountMap } from "./plaid-sync";
+import { applySync, syncStart, type AccountMap } from "./plaid-sync";
 import { accountName } from "./account-name";
 
 type Client = SupabaseClient<Database>;
@@ -47,9 +47,7 @@ export async function connectBank(supabase: Client, userId: string, publicToken:
       if (e) throw e;
       accountId = created.id;
     }
-    // Start after the newest transaction you already have in that account.
-    const { data: newest } = await supabase.from("transactions").select("date").eq("account_id", accountId).order("date", { ascending: false }).limit(1);
-    map[a.account_id] = { account_id: accountId, from: newest?.[0]?.date ?? null };
+    map[a.account_id] = { account_id: accountId, from: await syncStart(supabase, accountId) };
   }
 
   const admin = createAdminClient();

@@ -81,8 +81,8 @@ async function Bank() {
       {/* Shows up right after a connection creates a card: the bank doesn't send its dates. */}
       <CardRemindersCallout accounts={accounts.data} />
       <p className="text-xs text-muted-foreground">
-        To avoid duplicates, each account only takes transactions after the newest one you already had in it. Pending charges are added once
-        they post. Synced transactions show under Import → Recent imports, where Undo works as usual. Disconnecting keeps what was already saved.
+        To avoid duplicates, an account connected for the first time only takes transactions after the newest one you already had in it.
+        Connecting it again also looks back 7 days for purchases that posted late. Pending charges are added once they post. Synced transactions show under Import → Recent imports, where Undo works as usual. Disconnecting keeps what was already saved.
       </p>
     </div>
   );

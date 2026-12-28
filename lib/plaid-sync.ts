@@ -5,6 +5,7 @@ import type { PlaidTransaction } from "./plaid";
 import { classify, commitImport, merchantOf } from "./import/commit";
 import { redactNumbers, type ImportRow } from "./import/parse";
 import { refreshRecurring } from "./ledger";
+import { addDays } from "./dates";
 
 type Client = SupabaseClient<Database>;
 export type AccountMap = Record<string, { account_id: string; from: string | null }>;
@@ -31,6 +32,25 @@ export function planSync(changes: Changes, map: AccountMap, known: Set<string>) 
     add.set(target.account_id, [...(add.get(target.account_id) ?? []), { ...toRow(t), plaid_transaction_id: t.transaction_id }]);
   }
   return { add, modify, remove: changes.removed.map((r) => r.transaction_id), skipped };
+}
+
+// Where a newly connected account starts taking bank transactions (that day itself is skipped).
+// An account that synced before goes back 7 days from its newest synced one, so a reconnect
+// catches late purchases and duplicate detection drops the repeats. It never reaches back into
+// days you imported from a file: the bank words those differently, so they would double.
+export async function syncStart(supabase: Client, accountId: string): Promise<string | null> {
+  const newest = () => supabase.from("transactions").select("date").eq("account_id", accountId).order("date", { ascending: false }).limit(1);
+  const [any, synced, file] = await Promise.all([
+    newest(),
+    newest().not("plaid_transaction_id", "is", null),
+    newest().not("import_id", "is", null).is("plaid_transaction_id", null),
+  ]);
+  for (const r of [any, synced, file]) if (r.error) throw r.error;
+  const lastSynced = synced.data![0]?.date;
+  if (!lastSynced) return any.data![0]?.date ?? null;
+  const overlap = addDays(lastSynced, -8);
+  const imported = file.data![0]?.date;
+  return imported && imported > overlap ? imported : overlap;
 }
 
 // Every step can safely run twice: the caller saves the cursor only after all of it.
