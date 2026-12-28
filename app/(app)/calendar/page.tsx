@@ -9,6 +9,7 @@ import { monthInfo, shiftMonth, isSameBill } from "@/lib/budget";
 import { eventsBetween, type CalendarEvent } from "@/lib/schedule";
 import { nextPaycheck } from "@/lib/next-steps";
 import { loadSubscriptions } from "@/lib/load-subscriptions";
+import { loadPayHistory } from "@/lib/load-pay-history";
 import { cn } from "@/lib/utils";
 import { Loading } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -41,12 +42,12 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
     loadSubscriptions(supabase, today),
     supabase.from("scheduled_payments").select("*").order("next_due_date"),
     supabase.from("accounts").select("id, name, type, current_balance, credit_limit, statement_closing_day, payment_due_day").order("created_at").order("name"),
-    supabase.from("paychecks").select("pay_date, net_amount").order("pay_date", { ascending: false }).limit(60),
+    loadPayHistory(supabase),
   ]);
-  for (const r of [payments, accounts, paychecks]) if (r.error) throw r.error;
+  for (const r of [payments, accounts]) if (r.error) throw r.error;
 
   const cards = accounts.data!.filter((a) => a.type === "credit");
-  const next = nextPaycheck(paychecks.data!, today);
+  const next = nextPaycheck(paychecks, today);
 
   const toItem = (e: CalendarEvent): Item => {
     const key = `${e.kind}-${e.sourceId}-${e.date}`;
@@ -74,7 +75,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
       .filter((s) => s.nextDate >= today && s.nextDate >= from && s.nextDate <= to && !payments.data!.some((p) => isSameBill(p, s)))
       .map((s) => ({ date: s.nextDate, kind: "subscription", title: s.merchant, amount: s.amount, sourceId: s.merchant + s.amount }));
     const money: Item[] = paychecks
-      .data!.filter((p) => p.pay_date >= from && p.pay_date <= to)
+      .filter((p) => p.pay_date >= from && p.pay_date <= to)
       .map((p, i) => ({ key: `pay-${p.pay_date}-${i}`, date: p.pay_date, kind: "in", title: "Paycheck", note: "Deposited", amount: p.net_amount }));
     if (next && next.date >= from && next.date <= to)
       money.push({ key: "next-pay", date: next.date, kind: "in", title: "Paycheck", note: "Estimated from your last 4", amount: next.amount });

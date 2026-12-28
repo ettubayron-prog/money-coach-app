@@ -3,11 +3,30 @@ import { addDays, formatShortDate } from "./dates";
 import { daysBetween } from "./card";
 import { formatMoney } from "./format";
 
+type Pay = { pay_date: string; net_amount: number };
+
+// Logged paychecks plus synced payroll deposits, newest first. A deposit linked to a
+// logged paycheck counts once, and DailyPay is an advance, not a payday.
+export function payHistory(
+  logged: (Pay & { transaction_id: string | null })[],
+  deposits: { id: string; date: string; amount: number; original_description: string }[]
+): Pay[] {
+  const linked = new Set(logged.map((p) => p.transaction_id));
+  const all: Pay[] = [
+    ...logged,
+    ...deposits.filter((d) => !linked.has(d.id) && !/DAILY ?PAY/i.test(d.original_description)).map((d) => ({ pay_date: d.date, net_amount: d.amount })),
+  ];
+  // A paycheck split between two accounts is one payday.
+  const byDate = new Map<string, number>();
+  for (const p of all) byDate.set(p.pay_date, (byDate.get(p.pay_date) ?? 0) + p.net_amount);
+  return [...byDate].map(([pay_date, net_amount]) => ({ pay_date, net_amount })).sort((a, b) => b.pay_date.localeCompare(a.pay_date));
+}
+
 // Median of the last 4 paychecks, on the usual weekday and rhythm. Newest first.
 export function nextPaycheck(paychecks: { pay_date: string; net_amount: number }[], today: string) {
   const last = paychecks.slice(0, 4);
-  // Nothing in two months: don't guess.
-  if (!last.length || daysBetween(last[0].pay_date, today) > 60) return null;
+  // Fewer than 3 paydays, or nothing in two months: don't guess.
+  if (last.length < 3 || daysBetween(last[0].pay_date, today) > 60) return null;
   const median = (xs: number[]) => {
     const s = [...xs].sort((a, b) => a - b);
     return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
@@ -16,7 +35,9 @@ export function nextPaycheck(paychecks: { pay_date: string; net_amount: number }
   const count = (day: number) => weekdays.filter((d) => d === day).length;
   const usual = [...weekdays].sort((a, b) => count(b) - count(a))[0];
   const gaps = last.slice(1).map((p, i) => daysBetween(p.pay_date, last[i].pay_date));
-  const step = gaps.length ? Math.max(1, Math.round(median(gaps) / 7)) * 7 : 7;
+  const step = Math.max(1, Math.round(median(gaps) / 7)) * 7;
+  // No clear rhythm, no payday.
+  if (gaps.some((g) => Math.abs(g - step) > 3)) return null;
   // Move the last payday to the usual weekday first (one late deposit shouldn't shift the rest).
   let date = addDays(last[0].pay_date, ((usual - weekdays[0] + 10) % 7) - 3);
   while (date <= today || date <= last[0].pay_date) date = addDays(date, step);

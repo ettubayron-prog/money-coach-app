@@ -7,6 +7,7 @@ import { addDays, formatDay, formatLongDay, todayNY } from "@/lib/dates";
 import { billsDue, monthInfo, safeToSpend, shiftMonth, summarizeMonth, type CategoryRow } from "@/lib/budget";
 import { cardStatus } from "@/lib/card";
 import { loadSubscriptions } from "@/lib/load-subscriptions";
+import { loadPayHistory } from "@/lib/load-pay-history";
 import { cn } from "@/lib/utils";
 import { overThreeMonths } from "@/lib/budget-suggest";
 import { homeSteps, nextPaycheck } from "@/lib/next-steps";
@@ -85,10 +86,10 @@ async function Home() {
       .limit(5000),
     supabase.from("accounts").select("*").order("created_at").order("name"),
     supabase.from("scheduled_payments").select("name, amount, next_due_date"),
-    supabase.from("paychecks").select("pay_date, net_amount").order("pay_date", { ascending: false }).limit(4),
+    loadPayHistory(supabase),
     supabase.from("transactions").select("merchant", { count: "exact" }).eq("needs_review", true).order("date", { ascending: false }).limit(20),
   ]);
-  for (const r of [categories, txs, accounts, payments, paychecks, review]) if (r.error) throw r.error;
+  for (const r of [categories, txs, accounts, payments, review]) if (r.error) throw r.error;
 
   const cards = accounts.data!.filter((a) => a.type === "credit");
   // Net worth: what's in your accounts minus what you owe on cards.
@@ -109,13 +110,13 @@ async function Home() {
   // Without a bank account there's no cash to check: this month's income minus spending.
   const safe = spendable ? spendable.safe : s.left;
   const budgetUsedUp = spendable?.budgetLeft === 0 && spendable.available > 0;
-  const payday = nextPaycheck(paychecks.data!, today);
+  const payday = nextPaycheck(paychecks, today);
   const closings = cards.map((c) => ({ ...c, nextClosing: cardStatus(c, () => 0, today).nextClosing }));
   const steps = homeSteps({
     today,
     safe,
     atRisk: s.rows.some((r) => r.pace === "over" || r.pace === "at risk"),
-    paychecks: paychecks.data!,
+    paychecks,
     cards: closings,
   });
   // "Remind me" goes two days before the card in the callout closes.
