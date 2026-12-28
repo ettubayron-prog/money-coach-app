@@ -104,7 +104,10 @@ async function Home() {
   const bills = billsDue(addDays(today, -3), addDays(today, 14), payments.data!, subs).reduce((sum, b) => sum + b.amount, 0);
   // Only with a bank account to compare against.
   const hasCash = accounts.data!.some((a) => a.type !== "credit");
-  const safe = hasCash ? safeToSpend(s.left, have, owe, bills) : s.left;
+  const spendable = hasCash ? safeToSpend(s, have, owe, bills) : null;
+  // Without a bank account there's no cash to check: this month's income minus spending.
+  const safe = spendable ? spendable.safe : s.left;
+  const budgetUsedUp = spendable?.budgetLeft === 0 && spendable.available > 0;
   const payday = nextPaycheck(paychecks.data!, today);
   const closings = cards.map((c) => ({ ...c, nextClosing: cardStatus(c, () => 0, today).nextClosing }));
   const steps = homeSteps({
@@ -153,8 +156,10 @@ async function Home() {
               <span>Card −{formatMoney(owe)}</span>
               <span>Bills −{formatMoney(bills)}</span>
             </p>
-            {safe === s.left && s.left < have - owe - bills && (
-              <p className="text-xs text-muted-foreground">Limited by this month&apos;s income minus spending.</p>
+            {budgetUsedUp ? (
+              <p className="text-xs text-muted-foreground">This month&apos;s budget is used up.</p>
+            ) : (
+              safe < (spendable?.available ?? safe) && <p className="text-xs text-muted-foreground">Limited by what&apos;s left in this month&apos;s budgets.</p>
             )}
           </div>
         )}

@@ -164,10 +164,14 @@ export function summarizeMonth(input: {
   };
 }
 
-// What you can really spend: never more than the cash left after the card
-// balance and the bills coming soon, even if this month's income says so.
-export function safeToSpend(left: number, cash: number, owed: number, billsSoon: number): number {
-  return Math.round(Math.min(left, cash - owed - billsSoon) * 100) / 100;
+// What you can really spend: the cash left after the card balance and the bills
+// coming soon, capped by what's left in the budgets (when any are set). Only a
+// cash shortfall makes it negative; a used-up budget just makes it 0.
+export function safeToSpend(month: { budgetTotal: number; spent: number; refunds: number }, cash: number, owed: number, billsSoon: number) {
+  const available = round2(cash - owed - billsSoon);
+  const budgetLeft = month.budgetTotal > 0 ? round2(Math.max(0, month.budgetTotal - (month.spent - month.refunds))) : null;
+  const safe = available < 0 || budgetLeft === null ? available : Math.min(available, budgetLeft);
+  return { safe, available, budgetLeft };
 }
 
 // Is this scheduled payment the same charge as this subscription? "Spotify Premium"

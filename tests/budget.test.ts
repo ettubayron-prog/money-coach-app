@@ -2,14 +2,30 @@ import { describe, expect, it } from "vitest";
 import { billsDue, safeToSpend, summarizeMonth } from "../lib/budget.ts";
 
 describe("safeToSpend", () => {
-  it("lets the bank balance win when income says yes but cash says no", () => {
-    expect(safeToSpend(392.12, 4.38, 0, 147.2)).toBe(-142.82);
+  const month = (budgetTotal: number, spent = 0, refunds = 0) => ({ budgetTotal, spent, refunds });
+
+  it("is short only when the card and bills are above the cash", () => {
+    expect(safeToSpend(month(500), 4.38, 0, 147.2)).toEqual({ safe: -142.82, available: -142.82, budgetLeft: 500 });
   });
-  it("never exceeds what is left in the month's budget", () => {
-    expect(safeToSpend(100, 500, 50, 20)).toBe(100);
+  it("never exceeds what is left in the budgets", () => {
+    expect(safeToSpend(month(300, 220, 20), 500, 50, 20).safe).toBe(100);
   });
-  it("stays negative when cash is negative", () => {
-    expect(safeToSpend(-30, 500, 0, 0)).toBe(-30);
+  it("shows 0, not short, when the budget is used up and there is cash", () => {
+    expect(safeToSpend(month(300, 340), 500, 50, 20)).toEqual({ safe: 0, available: 430, budgetLeft: 0 });
+  });
+  it("uses the cash when no budget is set", () => {
+    expect(safeToSpend(month(0, 80), 500, 50, 20)).toEqual({ safe: 430, available: 430, budgetLeft: null });
+  });
+  it("is not short on the 1st with no income yet", () => {
+    const s = summarizeMonth({
+      ym: "2027-01",
+      today: "2027-01-01",
+      categories: [{ id: "food", name: "Food", monthly_budget: 200 }],
+      transactions: [{ id: "1", date: "2027-01-01", merchant: "Lunch", amount: 12, type: "expense", category_id: "food", account_type: "checking" }],
+    });
+    expect(s.left).toBe(-12); // income minus spending, what Home shows without a cash account
+    expect(safeToSpend(s, 900, 100, 50).safe).toBe(188);
+    expect(safeToSpend({ ...s, budgetTotal: 0 }, 900, 100, 50).safe).toBe(750);
   });
 });
 
