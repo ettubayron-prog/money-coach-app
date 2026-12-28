@@ -3,27 +3,38 @@ import { addDays, formatShortDate } from "./dates";
 import { daysBetween } from "./card";
 import { formatMoney } from "./format";
 
-type Pay = { pay_date: string; net_amount: number };
+// `varies`: what arrived is what was left after advances, so it says when payday is, not how much.
+type Pay = { pay_date: string; net_amount: number; varies?: boolean };
+
+// DailyPay's payday deposit names the employer. Everything else it sends is an advance.
+const DAILYPAY = /DAILY ?PAY/i;
+const isAdvance = (description: string) => DAILYPAY.test(description) && !/TARGET/i.test(description);
 
 // Logged paychecks plus synced payroll deposits, newest first. A deposit linked to a
-// logged paycheck counts once, and DailyPay is an advance, not a payday.
+// logged paycheck counts once, and an advance is not a payday.
 export function payHistory(
   logged: (Pay & { transaction_id: string | null })[],
   deposits: { id: string; date: string; amount: number; original_description: string }[]
 ): Pay[] {
   const linked = new Set(logged.map((p) => p.transaction_id));
+  const fromDailyPay = new Set(deposits.filter((d) => DAILYPAY.test(d.original_description)).map((d) => d.id));
   const all: Pay[] = [
-    ...logged,
-    ...deposits.filter((d) => !linked.has(d.id) && !/DAILY ?PAY/i.test(d.original_description)).map((d) => ({ pay_date: d.date, net_amount: d.amount })),
+    ...logged.map((p) => ({ ...p, varies: fromDailyPay.has(p.transaction_id ?? "") })),
+    ...deposits
+      .filter((d) => !linked.has(d.id) && !isAdvance(d.original_description))
+      .map((d) => ({ pay_date: d.date, net_amount: d.amount, varies: fromDailyPay.has(d.id) })),
   ];
   // A paycheck split between two accounts is one payday.
-  const byDate = new Map<string, number>();
-  for (const p of all) byDate.set(p.pay_date, (byDate.get(p.pay_date) ?? 0) + p.net_amount);
-  return [...byDate].map(([pay_date, net_amount]) => ({ pay_date, net_amount })).sort((a, b) => b.pay_date.localeCompare(a.pay_date));
+  const byDate = new Map<string, Pay>();
+  for (const p of all) {
+    const day = byDate.get(p.pay_date);
+    byDate.set(p.pay_date, { pay_date: p.pay_date, net_amount: (day?.net_amount ?? 0) + p.net_amount, varies: day?.varies || p.varies });
+  }
+  return [...byDate.values()].sort((a, b) => b.pay_date.localeCompare(a.pay_date));
 }
 
 // Median of the last 4 paychecks, on the usual weekday and rhythm. Newest first.
-export function nextPaycheck(paychecks: { pay_date: string; net_amount: number }[], today: string) {
+export function nextPaycheck(paychecks: Pay[], today: string) {
   const last = paychecks.slice(0, 4);
   // Fewer than 3 paydays, or nothing in two months: don't guess.
   if (last.length < 3 || daysBetween(last[0].pay_date, today) > 60) return null;
@@ -41,21 +52,23 @@ export function nextPaycheck(paychecks: { pay_date: string; net_amount: number }
   // Move the last payday to the usual weekday first (one late deposit shouldn't shift the rest).
   let date = addDays(last[0].pay_date, ((usual - weekdays[0] + 10) % 7) - 3);
   while (date <= today || date <= last[0].pay_date) date = addDays(date, step);
-  return { date, amount: Math.round(median(last.map((p) => p.net_amount)) * 100) / 100 };
+  const amount = last.some((p) => p.varies) ? null : Math.round(median(last.map((p) => p.net_amount)) * 100) / 100;
+  return { date, amount };
 }
 
 export function homeSteps(input: {
   today: string;
   safe: number;
   atRisk: boolean; // a category is over or heading there
-  paychecks: { pay_date: string; net_amount: number }[];
+  paychecks: Pay[];
   cards: { name: string; current_balance: number; credit_limit: number | null; nextClosing: string | null }[];
 }): string[] {
   if (input.safe >= 0 && !input.atRisk) return [];
   const steps: string[] = [];
 
   const pay = input.safe < 0 ? nextPaycheck(input.paychecks, input.today) : null;
-  if (pay) {
+  // No amount, no promise that it covers anything.
+  if (pay && pay.amount !== null) {
     const gap = -input.safe;
     const when = `about ${formatMoney(pay.amount)} on ${formatShortDate(pay.date)}`;
     steps.push(

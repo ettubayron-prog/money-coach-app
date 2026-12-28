@@ -78,7 +78,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
       .filter((p) => p.pay_date >= from && p.pay_date <= to)
       .map((p, i) => ({ key: `pay-${p.pay_date}-${i}`, date: p.pay_date, kind: "in", title: "Paycheck", note: "Deposited", amount: p.net_amount }));
     if (next && next.date >= from && next.date <= to)
-      money.push({ key: "next-pay", date: next.date, kind: "in", title: "Paycheck", note: "Estimated from your last 4", amount: next.amount });
+      money.push({ key: "next-pay", date: next.date, kind: "in", title: "Paycheck", note: next.amount === null ? "Estimated date" : "Estimated from your last 4", amount: next.amount });
     return [...eventsBetween(from, to, payments.data!, cards).map(toItem), ...expected.map(toItem), ...money].sort((a, b) => a.date.localeCompare(b.date));
   };
 
