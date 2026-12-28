@@ -14,6 +14,7 @@ export type Past = {
 export const lastFullMonths = (today: string) => [-3, -2, -1].map((by) => shiftMonth(today.slice(0, 7), by));
 
 const sum = (rows: { amount: number }[]) => rows.reduce((s, r) => s + r.amount, 0);
+const mostlyBills = (rows: { amount: number; is_recurring: boolean }[]) => sum(rows.filter((t) => t.is_recurring)) > sum(rows) / 2;
 
 // Category id → suggested monthly budget, in whole dollars.
 export function suggestBudgets(transactions: Past[], today: string): Record<string, number> {
@@ -28,7 +29,7 @@ export function suggestBudgets(transactions: Past[], today: string): Record<stri
     const mine = expenses.filter((t) => t.category_id === id);
     const recurring = mine.filter((t) => t.is_recurring).sort((a, b) => a.date.localeCompare(b.date));
     let amount: number;
-    if (sum(recurring) > sum(mine) / 2) {
+    if (mostlyBills(mine)) {
       // Mostly bills: what each one charged in its latest month (a weekly one charges
       // several times), rounded up to the next $5.
       const latest = new Map(recurring.map((t) => [t.merchant, t.date.slice(0, 7)]));
@@ -52,4 +53,18 @@ export function overThreeMonths<C extends { id: string; monthly_budget: number }
       c.monthly_budget > 0 &&
       lastFullMonths(today).every((m) => sum(expenses.filter((t) => t.category_id === c.id && t.date.startsWith(m))) > c.monthly_budget)
   );
+}
+
+// Of the categories over 3 months in a row, a bill that costs more than its budget
+// means the budget is wrong, not the spending.
+export function splitOverBudget<C extends { id: string; monthly_budget: number }>(categories: C[], transactions: Past[], today: string) {
+  const over = overThreeMonths(categories, transactions, today);
+  const suggested = suggestBudgets(transactions, today);
+  const window = lastFullMonths(today);
+  const recent = splitLines(transactions.filter((t) => t.type === "expense" && window.includes(t.date.slice(0, 7))));
+  const isBill = (c: C) => suggested[c.id] > c.monthly_budget && mostlyBills(recent.filter((t) => t.category_id === c.id));
+  return {
+    bills: over.filter(isBill).map((c) => ({ ...c, suggested: suggested[c.id] })),
+    others: over.filter((c) => !isBill(c)),
+  };
 }

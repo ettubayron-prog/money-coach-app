@@ -42,3 +42,12 @@ export async function addCategory(_prev: ActionState, formData: FormData): Promi
   refresh();
   return { ok: true, message: `Added "${parsed.data.name}".` };
 }
+
+// The one-tap fix on Home for a bill that costs more than its budget.
+export async function setBudget(formData: FormData) {
+  const input = z.object({ id: z.uuid(), amount: z.coerce.number().positive() }).parse({ id: formData.get("id"), amount: formData.get("amount") });
+  const supabase = await createClient();
+  const { error } = await supabase.from("categories").update({ monthly_budget: input.amount }).eq("id", input.id);
+  if (error) throw error;
+  refresh();
+}

@@ -9,7 +9,9 @@ import { cardStatus } from "@/lib/card";
 import { loadSubscriptions } from "@/lib/load-subscriptions";
 import { loadPayHistory } from "@/lib/load-pay-history";
 import { cn } from "@/lib/utils";
-import { overThreeMonths } from "@/lib/budget-suggest";
+import { splitOverBudget } from "@/lib/budget-suggest";
+import { setBudget } from "./categories/actions";
+import { buttonVariants } from "@/components/ui/button";
 import { homeSteps, nextPaycheck } from "@/lib/next-steps";
 import { CardRemindersCallout } from "@/components/card-reminders-callout";
 import { BankStatus } from "@/components/bank-status";
@@ -101,7 +103,7 @@ async function Home() {
 
   const all = txs.data!.map((t) => ({ ...t, account_type: t.accounts?.type ?? "" }));
   const s = summarizeMonth({ ym, today, categories: categories.data!, transactions: all.filter((t) => t.date >= month.start) });
-  const alwaysOver = overThreeMonths(categories.data!, all, today);
+  const { bills: lowBills, others: alwaysOver } = splitOverBudget(categories.data!, all, today);
   const subs = await loadSubscriptions(supabase, today);
   const userId = (await supabase.auth.getClaims()).data?.claims.sub;
   const connections = plaidConfigured() && userId ? await listConnections(userId) : [];
@@ -175,12 +177,22 @@ async function Home() {
 
       <CardRemindersCallout accounts={accounts.data!} />
 
-      {(steps.length > 0 || alwaysOver.length > 0) && (
+      {(steps.length > 0 || lowBills.length > 0 || alwaysOver.length > 0) && (
         <section aria-label="Next steps" className="flex gap-3 rounded-2xl bg-warning-bg p-4 text-warning">
           <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div className="flex min-w-0 flex-col gap-2 text-sm">
             {steps.map((step, i) => (
               <p key={step} className={cn(i === 0 && "text-[15px] font-semibold")}>{step}</p>
+            ))}
+            {lowBills.map((c) => (
+              <form key={c.id} action={setBudget} className="flex flex-col items-start gap-2">
+                <input type="hidden" name="id" value={c.id} />
+                <input type="hidden" name="amount" value={c.suggested} />
+                <p>Your {c.name} bill is higher than its budget.</p>
+                <button type="submit" className={buttonVariants({ variant: "outline", className: "h-11 px-4" })}>
+                  Set budget to {formatMoney(c.suggested)}
+                </button>
+              </form>
             ))}
             {alwaysOver.length > 0 && (
               <Link href="/categories" className="underline underline-offset-2">

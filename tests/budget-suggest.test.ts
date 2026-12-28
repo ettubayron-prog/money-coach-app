@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overThreeMonths, suggestBudgets, type Past } from "../lib/budget-suggest";
+import { overThreeMonths, splitOverBudget, suggestBudgets, type Past } from "../lib/budget-suggest";
 
 const tx = (date: string, category_id: string, amount: number, extra: Partial<Past> = {}): Past => ({
   date, category_id, amount, merchant: "Shop", type: "expense", is_recurring: false, ...extra,
@@ -35,5 +35,30 @@ describe("overThreeMonths", () => {
   it("needs all 3 months over", () => {
     expect(overThreeMonths(categories, three, today)).toHaveLength(1);
     expect(overThreeMonths(categories, three.slice(1), today)).toHaveLength(0);
+  });
+});
+
+describe("splitOverBudget", () => {
+  const months = ["2026-09-05", "2026-10-05", "2026-11-05"];
+  const bill = months.map((d) => tx(d, "phone", 45, { merchant: "Telco", is_recurring: true }));
+  const flexible = months.map((d) => tx(d, "food", 130));
+  const categories = [{ id: "phone", name: "Phone", monthly_budget: 30 }, { id: "food", name: "Food", monthly_budget: 100 }];
+  const ids = (txs: Past[]) => {
+    const { bills, others } = splitOverBudget(categories, txs, today);
+    return { bills: bills.map((c) => [c.name, c.suggested]), others: others.map((c) => c.name) };
+  };
+
+  it("offers the suggested amount for a bill category", () => {
+    expect(ids(bill)).toEqual({ bills: [["Phone", 45]], others: [] });
+  });
+  it("leaves a flexible category as it was", () => {
+    expect(ids(flexible)).toEqual({ bills: [], others: ["Food"] });
+  });
+  it("separates the two", () => {
+    expect(ids([...bill, ...flexible])).toEqual({ bills: [["Phone", 45]], others: ["Food"] });
+  });
+  it("doesn't call it the bill when the budget already covers the bill and extras push it over", () => {
+    const extras = months.map((d) => tx(d, "phone", 10));
+    expect(splitOverBudget([{ id: "phone", name: "Phone", monthly_budget: 50 }], [...bill, ...extras], today).bills).toEqual([]);
   });
 });
