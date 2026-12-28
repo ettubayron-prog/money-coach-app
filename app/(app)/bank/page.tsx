@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listConnections } from "@/lib/bank-sync";
 import { plaidConfigured, plaidEnv } from "@/lib/plaid";
 import { PageHeader, Loading } from "@/components/page-header";
+import { CardRemindersCallout } from "@/components/card-reminders-callout";
 import { disconnect } from "./actions";
 import { ConnectBank, SyncButton } from "./bank-client";
 
@@ -28,7 +29,7 @@ async function Bank() {
   if (!userId) throw new Error("Log in again.");
   const [connections, accounts] = await Promise.all([
     listConnections(userId),
-    supabase.from("accounts").select("id, name"),
+    supabase.from("accounts").select("id, name, type, statement_closing_day, payment_due_day"),
   ]);
   if (accounts.error) throw accounts.error;
   const sandbox = plaidEnv() === "sandbox";
@@ -77,6 +78,8 @@ async function Bank() {
       )}
 
       <ConnectBank sandbox={sandbox} />
+      {/* Shows up right after a connection creates a card: the bank doesn't send its dates. */}
+      <CardRemindersCallout accounts={accounts.data} />
       <p className="text-xs text-muted-foreground">
         To avoid duplicates, each account only takes transactions after the newest one you already had in it. Pending charges are added once
         they post. Synced transactions show under Import → Recent imports, where Undo works as usual. Disconnecting keeps what was already saved.

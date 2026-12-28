@@ -10,6 +10,7 @@ import { loadSubscriptions } from "@/lib/load-subscriptions";
 import { cn } from "@/lib/utils";
 import { overThreeMonths } from "@/lib/budget-suggest";
 import { homeSteps, nextPaycheck } from "@/lib/next-steps";
+import { CardRemindersCallout } from "@/components/card-reminders-callout";
 import { AutoSync } from "./bank/bank-client";
 import { RemindButton } from "./remind-button";
 
@@ -164,6 +165,8 @@ async function Home() {
           </div>
         )}
       </section>
+
+      <CardRemindersCallout accounts={accounts.data!} />
 
       {(steps.length > 0 || alwaysOver.length > 0) && (
         <section aria-label="Next steps" className="flex gap-3 rounded-2xl bg-warning-bg p-4 text-warning">
