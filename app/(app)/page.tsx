@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils";
 import { overThreeMonths } from "@/lib/budget-suggest";
 import { homeSteps, nextPaycheck } from "@/lib/next-steps";
 import { CardRemindersCallout } from "@/components/card-reminders-callout";
+import { BankStatus } from "@/components/bank-status";
+import { listConnections } from "@/lib/bank-sync";
+import { plaidConfigured } from "@/lib/plaid";
 import { AutoSync } from "./bank/bank-client";
 import { RemindButton } from "./remind-button";
 
@@ -100,6 +103,8 @@ async function Home() {
   const s = summarizeMonth({ ym, today, categories: categories.data!, transactions: all.filter((t) => t.date >= month.start) });
   const alwaysOver = overThreeMonths(categories.data!, all, today);
   const subs = await loadSubscriptions(supabase, today);
+  const userId = (await supabase.auth.getClaims()).data?.claims.sub;
+  const connections = plaidConfigured() && userId ? await listConnections(userId) : [];
   // Today counts as a day you can still spend.
   const daysLeft = month.days - Number(today.slice(8, 10)) + 1;
   // Bills in the next 14 days (about one paycheck): the calendar's plus subscriptions not already on it.
@@ -142,6 +147,7 @@ async function Home() {
         <p className={cn("text-[60px] leading-none font-semibold tracking-tight tabular-nums", safe < 0 && "text-warning")}>
           <PopNumber text={formatMoney(Math.abs(safe))} />
         </p>
+        <BankStatus connections={connections} />
         <p className="text-[15px]">
           {safe > 0 && `${formatMoney(safe / daysLeft)} a day for ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`}
           {safe > 0 && payday && " · "}

@@ -100,7 +100,7 @@ export async function syncBank(supabase: Client, userId: string): Promise<SyncRe
     } catch (e) {
       const message =
         e instanceof PlaidError && e.code === "ITEM_LOGIN_REQUIRED"
-          ? `${c.institution_name}: the bank needs you to log in again. Tap "Reconnect".`
+          ? `${c.institution_name}: the bank needs you to log in again. Tap "Connect a bank".`
           : `${c.institution_name}: ${e instanceof Error ? e.message : "sync failed"}`;
       result.errors.push(message);
       await admin.from("bank_connections").update({ last_error: message }).eq("id", c.id);

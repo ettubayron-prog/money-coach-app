@@ -7,6 +7,9 @@ import { after, before, cardStatus, daysBetween } from "./card";
 import { eventsBetween } from "./schedule";
 import { billsDue } from "./budget";
 import { loadSubscriptions } from "./load-subscriptions";
+import { listConnections } from "./bank-sync";
+import { plaidConfigured } from "./plaid";
+import { syncProblem } from "./bank-status";
 import { renderEmail, sendEmail, type Email } from "./email";
 
 type Client = SupabaseClient<Database>;
@@ -49,6 +52,13 @@ export async function paymentAlerts(supabase: Client, userId: string, today: str
   if (reminders.error) throw reminders.error;
 
   const alerts: Alert[] = [];
+
+  // A bank that stopped syncing. The key holds the last sync that worked, so it's sent once per failure.
+  // listConnections never reads the token, and the raw error stays out of the email.
+  for (const c of plaidConfigured() ? await listConnections(userId) : []) {
+    if (!syncProblem(c)) continue;
+    alerts.push({ key: `bank:${c.id}:${c.last_synced_at ?? "never"}`, line: `${c.institution_name ?? "Your bank"} isn't syncing, so your balances may be old. Open Bank sync in Money Coach.` });
+  }
 
   // Scheduled payments due in the next 7 days.
   for (const e of eventsBetween(today, addDays(today, 7), payments.data, [])) {

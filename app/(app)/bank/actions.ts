@@ -78,7 +78,8 @@ export async function syncIfStale(): Promise<number> {
     const stale = connections.some((c) => !c.last_synced_at || Date.now() - Date.parse(c.last_synced_at) > 6 * 3600_000);
     if (!stale) return 0;
     const r = await syncBank(supabase, userId);
-    if (r.saved) refresh();
+    // Even with nothing new, the balances, the "Updated" time or the sync warning changed.
+    refresh();
     return r.saved;
   } catch {
     return 0;
