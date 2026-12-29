@@ -11,3 +11,4 @@
 - A service is matched by its whole merchant name, so a store with a similar name is never matched. Apple charges show as "Apple", so Apple Music is only matched when the name says so.
 - "Not for me" is saved in a new table, `dismissed_offers`, with Row Level Security. Until the migration is applied, nothing is hidden and the screen still works.
 - The demo's Spotify charge is now the regular $12.99, so the student price has something to show.
+- Cards: all 22 issuer pages were read on 2026-12-29 (the Amex ones in a real browser). Three texts changed: the Gold dining credit also names Buffalo Wild Wings; Freedom Rise is reviewed for an upgrade each year, not after 12 months; the Discover student page does not state an age of 18.

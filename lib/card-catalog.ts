@@ -44,14 +44,14 @@ const CARDS: CatalogCard[] = [
     credits: [
       { label: "Uber Cash ($10 a month)", value: 120, match: /\buber\b/i },
       { label: "Dunkin' ($7 a month)", value: 84, match: /dunkin/i },
-      { label: "Dining credit: Grubhub, Five Guys, Cheesecake Factory, Wonder", value: 120, match: /grubhub|five guys|cheesecake|wonder|buffalo wild/i },
+      { label: "Dining credit: Grubhub, Buffalo Wild Wings, Five Guys, Cheesecake Factory, Wonder", value: 120, match: /grubhub|five guys|cheesecake|wonder|buffalo wild/i },
       { label: "Resy ($50 every 6 months)", value: 100, match: /resy/i },
       { label: "Hotel Collection credit (2-night prepaid stay)", value: 100 },
     ],
     benefits: ["Hertz Five Star status", "Up to 5 free Additional Cards", "Some credits need you to enroll first"],
     needs: "Amex's page doesn't say what credit history it asks for.",
     url: "https://www.americanexpress.com/us/credit-cards/card/gold-card/",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
   },
   {
     id: "amex-platinum",
@@ -77,7 +77,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["Airport lounge access", "Credits need enrollment and use of the specific partner", "Each Additional Card costs $195"],
     needs: "Amex's page doesn't say what credit history it asks for.",
     url: "https://www.americanexpress.com/us/credit-cards/card/platinum/",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Bonus points on flights and hotels are not counted here, only 1 point per dollar.",
   },
   {
@@ -92,10 +92,10 @@ const CARDS: CatalogCard[] = [
     ],
     baseMultiple: 1.5,
     credits: [],
-    benefits: ["$25 credit for turning on autopay in the first 3 months", "Credit line review as soon as 6 months", "Upgrade review toward Freedom Unlimited after 12 months"],
+    benefits: ["$25 credit for turning on autopay in the first 3 months", "Credit line review as soon as 6 months", "Checked each year for an upgrade to Freedom Unlimited"],
     needs: "Chase says it's best for people new to credit and students. Having $250 in Chase checking can help, but guarantees nothing.",
     url: "https://creditcards.chase.com/cash-back-credit-cards/freedom/rise",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Same 1.5% on every purchase.",
   },
   {
@@ -114,7 +114,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$200 bonus after $500 in 3 months", "0% intro APR for 15 months, then variable"],
     needs: "Chase's page doesn't say what credit history it asks for.",
     url: "https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Not counted: 3% at drugstores and 5% on Chase Travel.",
   },
   {
@@ -133,7 +133,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$200 bonus after $500 in 3 months", "No foreign transaction fees", "0% intro APR for 15 months, then variable"],
     needs: "Chase's page doesn't say what credit history it asks for.",
     url: "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Not counted: 5% on categories that change every quarter (up to $1,500, you have to activate).",
   },
   {
@@ -149,9 +149,9 @@ const CARDS: CatalogCard[] = [
     baseMultiple: 1,
     credits: [],
     benefits: ["Discover matches all cash back from your first year", "$100 credit after $300 in 3 months (limited time)", "0% intro APR for 6 months, then variable"],
-    needs: "For students 18+. No credit score needed to apply; income rules apply and you typically show proof of enrollment.",
+    needs: "For college students. No credit score needed to apply; income rules apply and you typically show proof of enrollment.",
     url: "https://www.discover.com/credit-cards/student-credit-card/it-card/",
-    verifiedOn: "2026-12-13",
+    verifiedOn: "2026-12-29",
     extra: "Not counted: 5% on categories that change every quarter, and the first-year match.",
   },
   {
@@ -171,7 +171,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$100 bonus after $300 in 3 months (limited time)", "No foreign transaction fees"],
     needs: "For students enrolled, or admitted and enrolling within 3 months. No credit score needed to apply.",
     url: "https://www.capitalone.com/credit-cards/savor-student/",
-    verifiedOn: "2026-12-13",
+    verifiedOn: "2026-12-29",
     extra: "Not counted: 3% on entertainment and streaming.",
   },
   {
@@ -189,7 +189,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["Credit line review in as little as 6 months", "No foreign transaction fees"],
     needs: "Capital One labels it for fair credit. No credit score needed to apply.",
     url: "https://www.capitalone.com/credit-cards/platinum/",
-    verifiedOn: "2026-12-13",
+    verifiedOn: "2026-12-29",
     extra: "The page lists no rewards: it's for building credit.",
   },
   {
@@ -207,7 +207,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$100 bonus after $300 in 3 months (limited time)", "No foreign transaction fees"],
     needs: "For students enrolled, or admitted and enrolling within 3 months. No credit score needed to apply.",
     url: "https://www.capitalone.com/credit-cards/quicksilver-student/",
-    verifiedOn: "2026-12-13",
+    verifiedOn: "2026-12-29",
     extra: "Same 1.5% on every purchase.",
   },
   {
@@ -225,7 +225,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$200 bonus after $500 in 3 months", "0% intro APR for 15 months, then variable"],
     needs: "Capital One's page doesn't say what credit it asks for.",
     url: "https://www.capitalone.com/credit-cards/quicksilver/",
-    verifiedOn: "2026-12-13",
+    verifiedOn: "2026-12-29",
     extra: "Same 1.5% on every purchase.",
   },
   {
@@ -245,7 +245,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$200 bonus after $500 in 3 months", "0% intro APR for 12 months, then variable"],
     needs: "Capital One's page doesn't say what credit it asks for.",
     url: "https://www.capitalone.com/credit-cards/savor/",
-    verifiedOn: "2026-12-13",
+    verifiedOn: "2026-12-29",
     extra: "Not counted: 3% on entertainment and streaming.",
   },
   {
@@ -263,7 +263,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["Discover matches all cash back from your first year", "$200 credit after $500 in 3 months", "0% intro APR for 15 months, then variable"],
     needs: "Discover's page doesn't say what credit it asks for.",
     url: "https://www.discover.com/credit-cards/cash-back/it-cash-back/",
-    verifiedOn: "2026-12-13",
+    verifiedOn: "2026-12-29",
     extra: "Not counted: 5% on places that change every quarter, and the first-year match.",
   },
   {
@@ -281,7 +281,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["2% total: 1% when you buy, 1% when you pay"],
     needs: "Citi's page doesn't say what credit it asks for.",
     url: "https://www.citi.com/credit-cards/citi-double-cash-credit-card",
-    verifiedOn: "2026-12-13",
+    verifiedOn: "2026-12-29",
     extra: "Same 2% on every purchase.",
   },
   {
@@ -299,7 +299,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["75,000 miles after $4,000 in 3 months", "Up to $120 for Global Entry or TSA PreCheck"],
     needs: "Capital One's page doesn't say what credit it asks for.",
     url: "https://www.capitalone.com/credit-cards/venture/",
-    verifiedOn: "2026-12-13",
+    verifiedOn: "2026-12-29",
     extra: "Miles counted at 1 cent each, an assumption.",
   },
   {
@@ -321,7 +321,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["75,000 points after $5,000 in 3 months", "No foreign transaction fees", "Up to $120 for Global Entry, TSA PreCheck or NEXUS every 4 years"],
     needs: "Chase's page doesn't say what credit it asks for.",
     url: "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Points counted at 1 cent each, an assumption. Not counted: 5x on Chase Travel, 3x on gas, streaming and online grocery, 2x on other travel.",
   },
   {
@@ -349,7 +349,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["Airport lounge access", "Each authorized user costs $195", "Some credits need you to activate them first"],
     needs: "Chase's page doesn't say what credit it asks for.",
     url: "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Points counted at 1 cent each, an assumption. Not counted: 8x on Chase Travel and 4x on flights and hotels booked direct.",
   },
   {
@@ -370,7 +370,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$200 back after $2,000 in 6 months", "0% intro APR on eligible offers, then variable"],
     needs: "Amex's page doesn't say what credit it asks for.",
     url: "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Not counted: 3% on US online shopping and at US gas stations.",
   },
   {
@@ -391,7 +391,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$0 annual fee the first year, then $95", "$300 back after $3,000 in 6 months"],
     needs: "Amex's page doesn't say what credit it asks for.",
     url: "https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Not counted: 6% on US streaming and 3% on gas and transit.",
   },
   {
@@ -409,7 +409,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["20,000 miles after $500 in 3 months", "No foreign transaction fees", "0% intro APR for 15 months, then variable"],
     needs: "Capital One labels it for excellent credit.",
     url: "https://www.capitalone.com/credit-cards/ventureone/",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Miles counted at 1 cent each, an assumption. Not counted: 5x on hotels and cars booked with Capital One Travel.",
   },
   {
@@ -429,7 +429,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["75,000 miles after $4,000 in 3 months", "10,000 bonus miles each anniversary", "Airport lounge access", "No foreign transaction fees"],
     needs: "Capital One labels it for excellent credit.",
     url: "https://www.capitalone.com/credit-cards/venture-x/",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Miles counted at 1 cent each, an assumption. The anniversary miles and travel bookings at 5x or 10x are not counted.",
   },
   {
@@ -447,7 +447,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$100 bonus after $500 in 3 months", "0% intro APR for 12 months, then variable"],
     needs: "Wells Fargo's page doesn't say what credit it asks for.",
     url: "https://creditcards.wellsfargo.com/active-cash-credit-card/",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Same 2% on every purchase.",
   },
   {
@@ -467,7 +467,7 @@ const CARDS: CatalogCard[] = [
     benefits: ["$200 bonus after $1,000 in 90 days", "6% in your choice category the first year", "0% intro APR for 15 billing cycles, then variable"],
     needs: "Bank of America's page doesn't say what credit it asks for.",
     url: "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/",
-    verifiedOn: "2026-12-21",
+    verifiedOn: "2026-12-29",
     extra: "Assumes you choose dining. The choice category and groceries share one $2,500 limit each quarter.",
   },
 ];
