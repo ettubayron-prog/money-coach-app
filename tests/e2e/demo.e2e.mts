@@ -133,6 +133,16 @@ test("a bill can be marked paid, a goal added and a payoff worked out", async ()
   await page.getByText("8 months").waitFor();
 });
 
+test("a student price shows with its yearly difference, and Not for me hides it for good", async () => {
+  await page.goto("/savings");
+  await page.getByText("$72.00/yr").first().waitFor();
+  await page.getByRole("button", { name: /^Not for me: Spotify/ }).click();
+  await page.getByText(/Spotify: Premium Student/).first().waitFor({ state: "detached" });
+  await page.reload();
+  await page.getByRole("heading", { name: "Offers catalog" }).waitFor();
+  assert.equal(await page.getByText(/Spotify: Premium Student/).count(), 0);
+});
+
 test("Reset demo brings the sample data back", async () => {
   await page.goto("/add");
   await page.getByLabel("Type it the way you").fill("20 pizza credit");

@@ -494,6 +494,12 @@ export type Database = {
           },
         ]
       }
+      dismissed_offers: {
+        Row: { id: string; offer_id: string; user_id: string }
+        Insert: { id?: string; offer_id: string; user_id?: string }
+        Update: { id?: string; offer_id?: string; user_id?: string }
+        Relationships: []
+      }
       transaction_splits: {
         Row: {
           amount: number

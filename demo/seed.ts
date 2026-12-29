@@ -13,7 +13,7 @@ const MONTH: [number, string, string, number][] = [
   [1, "MINT MOBILE 800-683-7392", "Phone", 15],
   [2, "CHIPOTLE 2291", "Eating", 13.25],
   [3, "MTA*NYCT PAYGO", "Transportation", 14.5],
-  [5, "SPOTIFY USA", "Subscriptions", 5.99],
+  [5, "SPOTIFY USA", "Subscriptions", 12.99],
   [6, "TRADER JOE S #540 NEW YORK NY", "Food", 12.4],
   [8, "SQ *JOE'S PIZZA 4421 NEW YORK NY", "Eating", 6.5],
   [11, "UNIQLO 34TH ST", "Clothing", 14.9],
@@ -158,7 +158,7 @@ export async function seedDemo(supabase: SupabaseClient<Database>, userId: strin
   must(
     await supabase.from("scheduled_payments").insert([
       { user_id: userId, name: "Mint Mobile", amount: 15, frequency: "monthly", next_due_date: nextDayOf(1), account_id: checking.id },
-      { user_id: userId, name: "Spotify", amount: 5.99, frequency: "monthly", next_due_date: nextDayOf(5), account_id: card.id },
+      { user_id: userId, name: "Spotify", amount: 12.99, frequency: "monthly", next_due_date: nextDayOf(5), account_id: card.id },
       { user_id: userId, name: "Gym membership", amount: 12, frequency: "monthly", next_due_date: addDays(TODAY, 3), account_id: card.id },
       { user_id: userId, name: "Spring tuition fee", amount: 175, frequency: "once", next_due_date: addDays(TODAY, 26), account_id: checking.id },
     ])

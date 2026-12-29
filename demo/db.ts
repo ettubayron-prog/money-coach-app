@@ -11,6 +11,7 @@ export const USER_ID = "00000000-0000-4000-8000-000000000000";
 
 // Column defaults copied from supabase/migrations: what an insert leaves out.
 const DEFAULTS: Record<string, Record<string, unknown>> = {
+  dismissed_offers: {},
   user_settings: { hourly_rate: 19.25, take_home_percent: 82, time_zone: "America/New_York", alert_email: null, credit_target_score: null, credit_util_target: 10, credit_months_open: 12 },
   accounts: { statement_closing_day: null, payment_due_day: null, credit_limit: null, current_balance: 0, last4: null, last_statement_balance: null, last_statement_date: null },
   categories: { monthly_budget: 0, neutral_color: "#737373", sort_order: 0 },
@@ -30,7 +31,7 @@ const DEFAULTS: Record<string, Record<string, unknown>> = {
 };
 export const TABLES = Object.keys(DEFAULTS);
 
-const UNIQUE: Record<string, string> = { transactions: "unique_hash", categories: "name", categorization_rules: "text_pattern", alerts_sent: "alert_key", bank_connections: "item_id" };
+const UNIQUE: Record<string, string> = { transactions: "unique_hash", categories: "name", categorization_rules: "text_pattern", alerts_sent: "alert_key", bank_connections: "item_id", dismissed_offers: "offer_id" };
 // numeric(12,2) columns: Postgres rounds these on the way in.
 const MONEY = ["amount", "current_balance", "credit_limit", "last_statement_balance", "monthly_budget", "target_amount", "current_amount", "gross_amount", "net_amount", "hourly_rate"];
 // [child table, column, delete the child or just clear the column]
