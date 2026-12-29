@@ -10,7 +10,8 @@
 
 ## Commands
 - `npm run lint && npm run typecheck && npm test` after every change.
-- `npm run build:demo && npm run test:demo && npm run test:auth` for anything the demo or login touches.
+- `npm run build:demo && npm run test:demo` for the demo.
+- `npm run build && npm run test:auth` for the login. It needs the normal build: on a demo build it fails, because the demo is open on purpose.
 - `npm run media` retakes screenshots against a local Supabase (`npx supabase start`).
 
 ## Rules that never change

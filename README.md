@@ -70,7 +70,7 @@ npm test
 
 - Unit tests (Vitest) cover the money math. The rules, each with an example worked by hand, are in [docs/money-math.md](docs/money-math.md).
 - `npm run build:demo && npm run test:demo` drives the demo in a real browser with every outside request blocked.
-- `npm run build:demo && npm run test:auth` checks that no page or API route of the real app opens without a login.
+- `npm run build && npm run test:auth` (the real build, not the demo one) checks that no page or API route of the real app opens without a login.
 - `tests/rls.test.ts` creates two users and checks that user B cannot read, update, delete or forge user A's rows. It runs only against a local Supabase and refuses any other URL:
   ```bash
   npx supabase start
