@@ -157,6 +157,22 @@ test("two visitors don't see each other's changes", async () => {
   await other.close();
 });
 
+test("still loads when the browser blocks cookies and storage", async () => {
+  const locked = await browser.newContext({ baseURL: URL_, viewport: { width: 390, height: 844 } });
+  await locked.addInitScript(() => {
+    Object.defineProperty(Document.prototype, "cookie", { get: () => "", set: () => {} });
+    Object.defineProperty(window, "localStorage", { get: () => { throw new Error("blocked"); } });
+  });
+  const theirs = await locked.newPage();
+  const crashed: string[] = [];
+  theirs.on("pageerror", (e) => crashed.push(e.message));
+  await theirs.goto("/settings");
+  await theirs.getByText("Your browser blocks cookies").waitFor();
+  await theirs.getByRole("radio", { name: "Dark" }).click();
+  assert.deepEqual(crashed, []);
+  await locked.close();
+});
+
 test("nothing left the computer and nothing crashed", () => {
   assert.deepEqual(outside, []);
   assert.deepEqual(errors, []);

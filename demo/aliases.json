@@ -8,6 +8,7 @@
   "@/lib/ai/claude": "./demo/claude.ts",
   "@/lib/ai/quick-entry": "./demo/quick-entry.ts",
   "@/lib/plaid": "./demo/plaid.ts",
+  "@/lib/bank-sync": "./demo/bank-sync.ts",
   "@/lib/email-send": "./demo/email-send.ts",
   "@/lib/cron": "./demo/cron.ts"
 }

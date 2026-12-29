@@ -7,7 +7,7 @@ import { after, before, cardStatus, daysBetween } from "./card";
 import { eventsBetween } from "./schedule";
 import { billsDue } from "./budget";
 import { loadSubscriptions } from "./load-subscriptions";
-import { listConnections } from "./bank-sync";
+import { listConnections } from "@/lib/bank-sync";
 import { plaidConfigured } from "@/lib/plaid";
 import { syncProblem } from "./bank-status";
 import { renderEmail, type Email } from "@/lib/email";

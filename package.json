@@ -15,7 +15,8 @@
     "coverage": "vitest run --coverage --coverage.include=lib/**",
     "media": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/media.mts",
     "test:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 tests/e2e/demo.e2e.mts",
-    "build:demo": "DEMO=1 next build"
+    "build:demo": "DEMO=1 next build",
+    "test:auth": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 tests/e2e/auth.e2e.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.137.0",

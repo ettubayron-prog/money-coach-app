@@ -102,8 +102,9 @@ export async function seedDemo(supabase: SupabaseClient<Database>, userId: strin
   rows.push({ accountId: card.id, date: addDays(TODAY, -1), amount: 4.75, type: "expense", description: "SQ *GREENPOINT KIOSK", review: true });
 
   // Paychecks every other Friday; hours vary 20–25.
-  // The last one was 4 days ago.
-  const paychecks = [22, 25, 20, 24, 21.5, 23].map((hours, i) => [addDays(TODAY, -74 + i * 14), hours] as const);
+  // The last one was the latest Friday before today.
+  const lastFriday = addDays(TODAY, -(((new Date(TODAY).getUTCDay() + 1) % 7) + 1));
+  const paychecks = [22, 25, 20, 24, 21.5, 23].map((hours, i) => [addDays(lastFriday, -70 + i * 14), hours] as const);
   const paycheckRows = paychecks.map(([written, hours]) => {
     const gross = Math.round(hours * 19.25 * 100) / 100;
     const net = Math.round(gross * between(0.85, 0.87) * 100) / 100;
