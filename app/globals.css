@@ -159,6 +159,12 @@
   }
 }
 
+/* Chrome focuses the day, month and year inside a date field, which skips :focus-visible. */
+input[type="date"]:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;

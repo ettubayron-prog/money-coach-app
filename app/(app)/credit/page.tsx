@@ -193,8 +193,9 @@ async function Credit() {
         {goalCard && <CardArt card={goalCard} />}
         <form action={setGoal} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
           {byStage.map((c) => (
-            <button key={c.id} type="submit" name="card" value={c.id} aria-pressed={c.id === goalCard?.id} aria-label={`Make ${c.name} my goal`} className={cn("w-28 shrink-0 rounded-xl border-2 p-0.5", c.id === goalCard?.id ? "border-foreground" : "border-transparent")}>
+            <button key={c.id} type="submit" name="card" value={c.id} aria-pressed={c.id === goalCard?.id} className={cn("relative w-28 shrink-0 rounded-xl border-2 p-0.5", c.id === goalCard?.id ? "border-foreground" : "border-transparent")}>
               <CardArt card={c} small />
+              <span className="sr-only">Make this my goal</span>
             </button>
           ))}
         </form>
