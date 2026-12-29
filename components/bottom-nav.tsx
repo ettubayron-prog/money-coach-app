@@ -32,7 +32,8 @@ export function NavBar({ pathname }: { pathname: string }) {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                aria-label={label}
+                // The other tabs show their own name.
+                aria-label={href === "/add" ? label : undefined}
                 className={cn(
                   "flex h-16 flex-col items-center justify-center gap-1 text-xs",
                   active ? "font-semibold text-primary" : "text-muted-foreground"
@@ -45,7 +46,11 @@ export function NavBar({ pathname }: { pathname: string }) {
                 ) : (
                   <>
                     <Icon className="size-5" aria-hidden />
-                    {label}
+                    {/* "More" alone says nothing to search engines or screen readers. */}
+                    <span>
+                      {label}
+                      {href === "/more" && <span className="sr-only"> options</span>}
+                    </span>
                   </>
                 )}
               </Link>
