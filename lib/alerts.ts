@@ -109,7 +109,8 @@ export async function paymentAlerts(supabase: Client, userId: string, today: str
   const total = soon.reduce((s, b) => s + b.amount, 0);
   const cash = accounts.data.filter((a) => a.type !== "credit").reduce((s, a) => s + a.current_balance, 0);
   const owed = accounts.data.filter((a) => a.type === "credit").reduce((s, a) => s + Math.max(0, a.current_balance), 0);
-  if (soon.length && cash - owed < total) {
+  // Compared in whole cents: float leftovers must not read as being short.
+  if (soon.length && Math.round((cash - owed) * 100) < Math.round(total * 100)) {
     const list = soon.map((b) => `${b.name} ${formatMoney(b.amount)} (${formatShortDate(b.date)})`).join(", ");
     alerts.push({
       key: `short:${soon[0].date}`,

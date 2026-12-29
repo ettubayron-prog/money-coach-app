@@ -57,7 +57,11 @@ export function eventsBetween(start: string, end: string, payments: ScheduledPay
 
   for (const p of payments) {
     // Past due dates still show (it hasn't been marked paid yet).
-    for (let date: string | null = p.next_due_date, n = 0; date && date <= end && n < 400; date = nextOccurrence(date, p.frequency), n++) {
+    // Counted from the first date each time, so the 31st comes back after February.
+    const step = p.frequency === "monthly" ? 1 : p.frequency === "yearly" ? 12 : 0;
+    for (let n = 0; n < (step ? 400 : 1); n++) {
+      const date = addMonths(p.next_due_date, n * step);
+      if (date > end) break;
       if (date >= start) events.push({ date, kind: "payment", title: p.name, amount: p.amount, sourceId: p.id });
     }
   }

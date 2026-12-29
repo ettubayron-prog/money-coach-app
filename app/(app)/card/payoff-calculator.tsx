@@ -30,6 +30,8 @@ export function PayoffCalculator({ balance }: { balance: number }) {
         <div role="status">
           {!ready ? (
             <p className="text-sm text-muted-foreground">Your APR is on your card statement.</p>
+          ) : r === "over 50 years" ? (
+            <p className="text-sm text-warning">At that payment it would take more than 50 years.</p>
           ) : r ? (
             <dl className="flex flex-col gap-1 text-[15px]">
               <div className="flex justify-between"><dt className="text-muted-foreground">Paid off in</dt><dd>{r.months} {r.months === 1 ? "month" : "months"}</dd></div>
