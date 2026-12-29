@@ -101,4 +101,13 @@ describe.skipIf(!isLocal || !anonKey || !serviceKey)("Row Level Security", () =>
     await a.from("transactions").update({ amount: 25 }).eq("id", tx);
     expect(await count()).toBe(0);
   });
+
+  it("keeps each user's dismissed offers private", async () => {
+    expect((await a.from("dismissed_offers").insert({ offer_id: "spotify-student" })).error).toBeNull();
+    expect((await a.from("dismissed_offers").insert({ offer_id: "spotify-student" })).error?.code).toBe("23505");
+    expect((await b.from("dismissed_offers").select("offer_id")).data).toHaveLength(0);
+    expect((await b.from("dismissed_offers").insert({ user_id: ids.a, offer_id: "deezer-student" })).error).not.toBeNull();
+    await b.from("dismissed_offers").delete().eq("offer_id", "spotify-student");
+    expect((await a.from("dismissed_offers").select("offer_id")).data).toHaveLength(1);
+  });
 });
