@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../database.types";
-import { askForJson, MODEL_MAIN } from "../ai/claude";
+import { askForJson, MODEL_MAIN } from "@/lib/ai/claude";
 import { parseDate, redactNumbers, type ImportRow } from "./parse";
 
 const StatementSchema = z.object({

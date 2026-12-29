@@ -1,8 +1,7 @@
 import "server-only";
 
 // Emails go through Resend's API (https://resend.com/docs/api-reference/emails/send-email).
-// With no RESEND_API_KEY nothing is sent: the caller still gets the email
-// back, so Settings can show a preview.
+// This file only builds the email. Sending lives in email-send.ts.
 
 export type Email = { subject: string; html: string; text: string };
 export type Section = { heading: string; lines: string[] };
@@ -29,22 +28,4 @@ ${appUrl ? `<p style="margin:24px 0 0"><a href="${escape(appUrl)}" style="color:
     .filter(Boolean)
     .join("\n\n");
   return { subject: title, html, text };
-}
-
-export function emailConfigured() {
-  return Boolean(process.env.RESEND_API_KEY && process.env.ALERT_EMAIL_FROM);
-}
-
-export async function sendEmail(to: string, email: Email): Promise<{ sent: boolean; reason?: string }> {
-  if (!emailConfigured()) return { sent: false, reason: "RESEND_API_KEY is not set, so emails are off." };
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.ALERT_EMAIL_FROM, to: [to], subject: email.subject, html: email.html, text: email.text }),
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    return { sent: false, reason: `Resend said ${res.status}: ${body.slice(0, 200)}` };
-  }
-  return { sent: true };
 }

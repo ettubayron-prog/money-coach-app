@@ -1,5 +1,7 @@
+import { DEMO } from "@/lib/demo-mode";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Suspense } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { listConnections } from "@/lib/bank-sync";
 import { plaidConfigured, plaidEnv } from "@/lib/plaid";
@@ -21,6 +23,22 @@ export default function BankPage() {
 
 async function Bank() {
   const supabase = await createClient();
+  if (DEMO) {
+    return (
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="rounded-2xl bg-card p-4 font-medium shadow-sm">Bank sync is off in this demo.</p>
+        <p>
+          In the real app you connect your bank through Plaid. New purchases and balances then arrive on their own, when you open Home
+          (every 6 hours at most) or when you tap Sync now.
+        </p>
+        <p className="text-muted-foreground">
+          Plaid gets read access only, so it can&apos;t move money. Your bank password goes to your bank through Plaid&apos;s window, never
+          to Money Coach. The saved bank token is encrypted.
+        </p>
+        <Link href="/import" className="flex min-h-11 items-center text-primary">Try importing a sample file instead</Link>
+      </div>
+    );
+  }
   if (!plaidConfigured()) {
     return <p className="text-sm text-muted-foreground">Bank sync is off: add PLAID_CLIENT_ID, PLAID_SECRET and TOKEN_ENCRYPTION_KEY to .env.local.</p>;
   }

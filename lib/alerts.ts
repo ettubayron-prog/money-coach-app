@@ -8,9 +8,10 @@ import { eventsBetween } from "./schedule";
 import { billsDue } from "./budget";
 import { loadSubscriptions } from "./load-subscriptions";
 import { listConnections } from "./bank-sync";
-import { plaidConfigured } from "./plaid";
+import { plaidConfigured } from "@/lib/plaid";
 import { syncProblem } from "./bank-status";
-import { renderEmail, sendEmail, type Email } from "./email";
+import { renderEmail, type Email } from "@/lib/email";
+import { sendEmail } from "@/lib/email-send";
 
 type Client = SupabaseClient<Database>;
 export type Alert = { key: string; line: string };

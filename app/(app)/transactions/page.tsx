@@ -2,14 +2,16 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Suspense } from "react";
 import Link from "next/link";
 import { olderThan, parseFilters } from "@/lib/activity";
+import { z } from "zod";
 import { refresh } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { deleteTransaction } from "@/lib/ledger";
+import { deleteTransaction, editTransaction } from "@/lib/ledger";
 import { formatMoney } from "@/lib/format";
 import { formatDay, todayNY } from "@/lib/dates";
 import { monthInfo, shiftMonth } from "@/lib/budget";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { FilterChips } from "./filter-chips";
 import { fieldClass } from "@/components/form";
 import { PageHeader, Loading } from "@/components/page-header";
@@ -21,6 +23,21 @@ async function removeTransaction(formData: FormData) {
   "use server";
   const supabase = await createClient();
   await deleteTransaction(supabase, String(formData.get("id")));
+  refresh();
+}
+
+const editSchema = z.object({
+  id: z.uuid(),
+  merchant: z.string().trim().min(1).max(120),
+  amount: z.coerce.number().min(0.01).max(100000),
+});
+
+async function saveEdit(formData: FormData) {
+  "use server";
+  const edit = editSchema.safeParse(Object.fromEntries(formData));
+  if (!edit.success) return;
+  const supabase = await createClient();
+  await editTransaction(supabase, edit.data.id, edit.data);
   refresh();
 }
 
@@ -164,6 +181,22 @@ async function TransactionList({ searchParams }: { searchParams: PageProps<"/tra
                         {t.splits.map((s) => `${catName(s.category_id)} ${formatMoney(s.amount)}`).join(", ")}
                       </p>
                     )}
+                    <details>
+                      <summary className="flex min-h-11 cursor-pointer items-center text-sm text-primary">Edit amount or name</summary>
+                      {/* The key resets the fields after a save. */}
+                      <form key={`${t.merchant}|${t.amount}`} action={saveEdit} className="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="id" value={t.id} />
+                        <label className="flex min-w-40 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+                          Name
+                          <Input name="merchant" defaultValue={t.merchant} required maxLength={120} className="h-11" />
+                        </label>
+                        <label className="flex w-28 flex-col gap-1 text-xs text-muted-foreground">
+                          Amount
+                          <Input name="amount" type="number" inputMode="decimal" step="0.01" min="0.01" max="100000" defaultValue={t.amount} required className="h-11" />
+                        </label>
+                        <Button type="submit" variant="outline" className="h-11">Save</Button>
+                      </form>
+                    </details>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       {t.type === "expense" && <SplitEditor transactionId={t.id} total={t.amount} categories={categories.data} splits={t.splits} merchant={t.merchant} />}
                       <form action={removeTransaction} className="ml-auto">

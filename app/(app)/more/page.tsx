@@ -1,3 +1,4 @@
+import { DEMO } from "@/lib/demo-mode";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -81,11 +82,11 @@ export default function MorePage() {
           </ul>
         </section>
       ))}
-      <form action={signOut}>
+      {!DEMO && <form action={signOut}>
         <Button type="submit" variant="outline" className="h-11 w-full text-base">
           Log out
         </Button>
-      </form>
+      </form>}
     </div>
   );
 }

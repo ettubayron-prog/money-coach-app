@@ -1,9 +1,10 @@
+import { DEMO } from "@/lib/demo-mode";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/format";
 import { todayNY } from "@/lib/dates";
 import { shiftMonth } from "@/lib/budget";
-import { emailConfigured } from "@/lib/email";
+import { emailConfigured } from "@/lib/email-send";
 import { PageHeader, Loading } from "@/components/page-header";
 import { EmailTools, SettingsForm } from "./settings-forms";
 import { ThemeToggle } from "./theme-toggle";
@@ -107,7 +108,7 @@ async function Settings() {
           {canSend ? (
             <>Emails are on.</>
           ) : (
-            <span className="text-destructive">Emails are off: RESEND_API_KEY isn&apos;t set yet. Previews still work.</span>
+            <span className="text-destructive">{DEMO ? "Emails are off in the demo. Previews still work." : "Emails are off: RESEND_API_KEY isn’t set yet. Previews still work."}</span>
           )}
         </p>
         <EmailTools canSend={canSend} />

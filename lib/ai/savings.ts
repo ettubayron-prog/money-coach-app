@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../database.types";
 import type { History } from "../history";
-import { askForJson, MODEL_MAIN } from "./claude";
+import { askForJson, MODEL_MAIN } from "@/lib/ai/claude";
 
 const SuggestionsSchema = z.object({
   summary: z.string().describe("One or two plain sentences about the gap"),
