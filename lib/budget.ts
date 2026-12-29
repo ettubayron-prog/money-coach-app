@@ -164,6 +164,22 @@ export function summarizeMonth(input: {
   };
 }
 
+// Money sent through these is often to a person: never named on Home.
+const PERSON_PAYMENT = /zelle|venmo|cash ?app|^sqc\b/i;
+
+// The store with the most spending in a category, for when its name ("Other") says nothing.
+export function topStore(transactions: Tx[], categoryId: string): { merchant: string; total: number } | null {
+  const totals = new Map<string, number>();
+  for (const t of splitLines(transactions)) {
+    if (t.type !== "expense" || t.category_id !== categoryId || PERSON_PAYMENT.test(t.merchant)) continue;
+    totals.set(t.merchant, (totals.get(t.merchant) ?? 0) + t.amount);
+  }
+  const [top] = [...totals].sort((a, b) => b[1] - a[1]);
+  return top ? { merchant: top[0], total: round2(top[1]) } : null;
+}
+
+export const isOther = (name: string) => name === "Other";
+
 // What you can really spend: the cash left after the card balance and the bills
 // coming soon, capped by what's left in the budgets (when any are set). Only a
 // cash shortfall makes it negative; a used-up budget just makes it 0.

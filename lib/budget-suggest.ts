@@ -22,6 +22,7 @@ export function suggestBudgets(transactions: Past[], today: string): Record<stri
   const expenses = splitLines(transactions.filter((t) => t.type === "expense" && window.includes(t.date.slice(0, 7))));
   // A month with no spending at all means the app wasn't in use: skip it, don't count $0.
   const months = window.filter((m) => expenses.some((t) => t.date.startsWith(m)));
+  const current = splitLines(transactions.filter((t) => t.type === "expense" && t.is_recurring && t.date.startsWith(today.slice(0, 7))));
   const out: Record<string, number> = {};
 
   for (const id of new Set(expenses.map((t) => t.category_id))) {
@@ -31,10 +32,15 @@ export function suggestBudgets(transactions: Past[], today: string): Record<stri
     let amount: number;
     if (mostlyBills(mine)) {
       // Mostly bills: what each one charged in its latest month (a weekly one charges
-      // several times), rounded up to the next $5.
-      const latest = new Map(recurring.map((t) => [t.merchant, t.date.slice(0, 7)]));
-      const perMonth = sum(recurring.filter((t) => t.date.startsWith(latest.get(t.merchant)!)));
-      amount = Math.ceil(Math.round(perMonth * 100) / 500) * 5;
+      // several times), rounded up to the next $5. This month counts once it has posted
+      // as many times, so a half-posted month doesn't lower it.
+      const perMerchant = [...new Set([...recurring, ...current.filter((t) => t.category_id === id)].map((t) => t.merchant))].map((merchant) => {
+        const before = recurring.filter((t) => t.merchant === merchant);
+        const last = before.filter((t) => t.date.startsWith(before.at(-1)!.date.slice(0, 7)));
+        const now = current.filter((t) => t.category_id === id && t.merchant === merchant);
+        return sum(now.length && now.length >= last.length ? now : last);
+      });
+      amount = Math.ceil(Math.round(sum(perMerchant.map((amount) => ({ amount }))) * 100) / 500) * 5;
     } else {
       const totals = months.map((m) => sum(mine.filter((t) => t.date.startsWith(m)))).sort((a, b) => a - b);
       const mid = Math.floor(totals.length / 2);

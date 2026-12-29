@@ -8,18 +8,20 @@ import { Select } from "@/components/select";
 import { Button } from "@/components/ui/button";
 import { moveMerchant, moveOne } from "./actions";
 
-export default function SortOtherPage() {
+export default function SortOtherPage({ searchParams }: PageProps<"/categories/other">) {
   return (
     <>
       <PageHeader title="Sort Other" back="/categories" />
       <Suspense fallback={<Loading />}>
-        <List />
+        <List searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function List() {
+async function List({ searchParams }: { searchParams: PageProps<"/categories/other">["searchParams"] }) {
+  // The store Home sent you to sort goes first.
+  const { store } = await searchParams;
   const supabase = await createClient();
   const categories = await supabase.from("categories").select("id, name").order("sort_order");
   if (categories.error) throw categories.error;
@@ -64,7 +66,7 @@ async function List() {
       </p>
       <ul className="flex flex-col gap-3">
         {[...stores]
-          .sort((a, b) => total(b[1]) - total(a[1]))
+          .sort((a, b) => Number(b[0] === store) - Number(a[0] === store) || total(b[1]) - total(a[1]))
           .map(([merchant, rows]) => (
             <li key={merchant} className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm">
               <div className="flex items-center gap-3">

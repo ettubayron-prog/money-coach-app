@@ -24,10 +24,11 @@ const bank = (last_synced_at: string | null, last_error: string | null = null) =
 const render = (c: ReturnType<typeof bank>[]) => renderToStaticMarkup(createElement(BankStatus, { connections: c, now }));
 
 describe("sync status on Home", () => {
-  it("shows the time, and warns after a failure or a day without a sync", () => {
+  it("shows the time, and warns after a failure or 30 hours without a sync", () => {
     expect(render([bank(hoursAgo(2))])).toContain("Updated Jan 10");
     expect(render([bank(hoursAgo(2))])).not.toContain("syncing");
-    for (const broken of [bank(hoursAgo(2), "fake sync error"), bank(hoursAgo(25)), bank(null)]) expect(render([broken])).toContain('href="/bank"');
+    for (const broken of [bank(hoursAgo(2), "fake sync error"), bank(hoursAgo(31)), bank(null)]) expect(render([broken])).toContain('href="/bank"');
+    expect(render([bank(hoursAgo(29))])).not.toContain("syncing");
     expect(render([])).toBe("");
   });
 });

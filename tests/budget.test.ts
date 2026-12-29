@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billsDue, safeToSpend, summarizeMonth } from "../lib/budget.ts";
+import { billsDue, safeToSpend, summarizeMonth, topStore } from "../lib/budget.ts";
 
 describe("safeToSpend", () => {
   const month = (budgetTotal: number, spent = 0, refunds = 0) => ({ budgetTotal, spent, refunds });
@@ -60,5 +60,18 @@ describe("summarizeMonth with splits", () => {
     });
     expect(s.spent).toBe(30);
     expect(Object.fromEntries(s.rows.map((r) => [r.id, r.spent]))).toEqual({ food: 20.5, home: 9.5 });
+  });
+});
+
+describe("topStore", () => {
+  const tx = (merchant: string, amount: number, category_id = "other") =>
+    ({ id: `${merchant}-${amount}`, date: "2027-01-05", merchant, amount, type: "expense", category_id, account_type: "checking" });
+
+  it("adds up each store and never names a payment to a person", () => {
+    const txs = [tx("Zelle", 300), tx("Venmo", 200), tx("Cash App Jane", 150), tx("Corner Deli", 30), tx("Corner Deli", 25), tx("Book Nook", 40), tx("Big Shop", 500, "food")];
+    expect(topStore(txs, "other")).toEqual({ merchant: "Corner Deli", total: 55 });
+  });
+  it("is empty when only payments to people are left", () => {
+    expect(topStore([tx("Zelle", 300), tx("Venmo", 20)], "other")).toBeNull();
   });
 });

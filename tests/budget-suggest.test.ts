@@ -23,6 +23,19 @@ describe("suggestBudgets", () => {
     const txs = [bill("2026-10-05", 10, "Tunes"), bill("2026-11-05", 11.99, "Tunes"), bill("2026-11-09", 8, "Films")];
     expect(suggestBudgets(txs, today)).toEqual({ subs: 20 });
   });
+  const bill = (date: string, amount: number, merchant = "Telco") => tx(date, "phone", amount, { merchant, is_recurring: true });
+  const before = ["2026-09-05", "2026-10-05", "2026-11-05"].map((d) => bill(d, 40));
+  it("uses a bill's new price as soon as it posts this month", () => {
+    expect(suggestBudgets([...before, bill("2026-12-05", 55)], today)).toEqual({ phone: 55 });
+  });
+  it("keeps last month's for a bill that hasn't posted yet", () => {
+    const two = [...before, bill("2026-11-09", 10, "Cloud")];
+    expect(suggestBudgets([...two, bill("2026-12-05", 55)], today)).toEqual({ phone: 65 });
+  });
+  it("doesn't lower a weekly charge because the month is half posted", () => {
+    const weekly = [1, 8, 15, 22].map((d) => bill(`2026-11-${String(d).padStart(2, "0")}`, 34));
+    expect(suggestBudgets([...weekly, bill("2026-12-01", 34)], today)).toEqual({ phone: 140 });
+  });
   it("adds up a weekly charge over its latest month", () => {
     const txs = [1, 8, 15, 22].map((d) => tx(`2026-11-${String(d).padStart(2, "0")}`, "transit", 34, { merchant: "Transit", is_recurring: true }));
     expect(suggestBudgets(txs, today)).toEqual({ transit: 140 });

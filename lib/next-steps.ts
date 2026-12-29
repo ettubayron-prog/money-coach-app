@@ -83,7 +83,7 @@ export function homeSteps(input: {
     if (!limit || !c.nextClosing || daysBetween(input.today, c.nextClosing) > 7 || c.current_balance / limit <= 0.3) continue;
     // 29% leaves room under the 30% line.
     const amount = Math.ceil(Math.round((c.current_balance - 0.29 * limit) * 100) / 100);
-    steps.push(`Pay ${formatMoney(amount)} on your ${c.name} before ${formatShortDate(c.nextClosing)} to report under 30%.`);
+    steps.push(`Pay ${formatMoney(amount)} on your ${c.name} before ${formatShortDate(c.nextClosing)} so it closes under 30% used.`);
   }
   return steps.slice(0, 2);
 }

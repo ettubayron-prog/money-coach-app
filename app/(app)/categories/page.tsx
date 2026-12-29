@@ -27,16 +27,17 @@ async function Budgets() {
     supabase.from("categories").select("*").order("sort_order"),
     supabase.from("user_settings").select("hourly_rate, take_home_percent").single(),
     supabase.from("paychecks").select("net_amount").order("pay_date", { ascending: false }).limit(8),
-    // The last 3 full months, to compare each budget with what really happens.
-    supabase.from("transactions").select("date, merchant, amount, type, is_recurring, category_id, splits:transaction_splits(category_id, amount)").eq("type", "expense").gte("date", `${shiftMonth(thisMonth, -3)}-01`).lt("date", `${thisMonth}-01`).limit(5000),
+    // The last 3 full months, to compare each budget with what really happens, plus this one for bills.
+    supabase.from("transactions").select("date, merchant, amount, type, is_recurring, category_id, splits:transaction_splits(category_id, amount)").eq("type", "expense").gte("date", `${shiftMonth(thisMonth, -3)}-01`).lt("date", `${shiftMonth(thisMonth, 1)}-01`).limit(5000),
   ]);
   if (categories.error) throw categories.error;
   if (settings.error) throw settings.error;
   if (expenses.error) throw expenses.error;
 
-  const months = new Set(expenses.data.map((t) => t.date.slice(0, 7))).size || 1;
+  const full = expenses.data.filter((t) => !t.date.startsWith(thisMonth));
+  const months = new Set(full.map((t) => t.date.slice(0, 7))).size || 1;
   const average: Record<string, number> = {};
-  for (const t of splitLines(expenses.data)) if (t.category_id) average[t.category_id] = (average[t.category_id] ?? 0) + t.amount / months;
+  for (const t of splitLines(full)) if (t.category_id) average[t.category_id] = (average[t.category_id] ?? 0) + t.amount / months;
 
   const monthlyIncome = estimatedMonthlyIncome(
     (paychecks.data ?? []).map((p) => p.net_amount),
