@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      # Required field. It does not time security updates: those open when an alert arrives.
+      interval: weekly
+    # 0 turns off routine version bumps; security updates still open.
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]

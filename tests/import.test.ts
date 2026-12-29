@@ -2,9 +2,19 @@ import { typeLabel } from "../lib/format.ts";
 import { readFileSync } from "node:fs";
 import ExcelJS from "exceljs";
 import Papa from "papaparse";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { classify } from "../lib/import/commit";
+import { extractStatement } from "../lib/import/pdf";
 import { applyMapping, cellText, detectColumns, parseAmount, parseDate, redactNumbers } from "../lib/import/parse";
+
+// The real Claude call costs money, so the PDF test stands in its answer.
+vi.mock("../lib/ai/claude", () => ({
+  MODEL_MAIN: "test",
+  askForJson: async () => ({
+    account_last4: "1234", statement_closing_date: "2026-10-20", statement_balance: 12.5,
+    transactions: [{ date: "2026-10-19", description: "CORNER CAFE", amount: 4.5, direction: "out" }],
+  }),
+}));
 
 const read = (rows: string[][]) => {
   const d = detectColumns(rows)!;
@@ -37,6 +47,30 @@ describe("sample files", () => {
     expect(r.parsed.map((p) => p.amount)).toEqual([-12.85, -41.3, -34, 19.9]); // one is a formula
     expect(r.parsed[1].description).toBe("TRADER JOE S #540 NEW YORK NY"); // rich text
     expect(r.skipped).toBe(0);
+  });
+});
+
+describe("PDF statement", () => {
+  it("turns the downloaded file into import rows", async () => {
+    const storage = { from: () => ({ download: async () => ({ data: new Blob(["%PDF-1.4"]), error: null }) }) };
+    const r = await extractStatement({ storage } as never, "user/statement.pdf");
+    expect(r).toMatchObject({ last4: "1234", closingDate: "2026-10-20", statementBalance: 12.5 });
+    expect(r.rows).toEqual([{ date: "2026-10-19", description: "CORNER CAFE", amount: -4.5 }]);
+  });
+});
+
+// Data bars are where exceljs calls the overridden uuid. The overridden unzipper is only used by
+// the streaming reader, which the app doesn't call and which already fails at random in exceljs 4.4.0.
+describe("exceljs overrides", () => {
+  it("writes and reads back a data bar", async () => {
+    const wb = new ExcelJS.Workbook();
+    wb.addWorksheet("s").addConditionalFormatting({
+      ref: "A1:A2",
+      rules: [{ type: "dataBar", priority: 1, cfvo: [{ type: "min" }, { type: "max" }] } as never],
+    });
+    const back = new ExcelJS.Workbook();
+    await back.xlsx.load(await wb.xlsx.writeBuffer());
+    expect((back.worksheets[0] as unknown as { conditionalFormattings: unknown[] }).conditionalFormattings).toHaveLength(1);
   });
 });
 
