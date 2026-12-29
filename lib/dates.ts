@@ -36,3 +36,8 @@ export function formatDay(isoDate: string): string {
 export function formatLongDay(isoDate: string): string {
   return new Date(isoDate).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 }
+
+// The hour of the day (0–23) on the clock in New York.
+export function hourNY(now = new Date()): number {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).format(now));
+}

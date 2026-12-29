@@ -77,7 +77,6 @@ npm test
 - Card data (rates, fees, rewards) is hand-checked on a date shown in the app and can go out of date.
 - Claude's categories can be wrong. Uncertain ones go to a Review inbox instead of being saved silently.
 - It explains your numbers. It is not licensed financial advice.
-- Cron times are in UTC and do not follow daylight saving.
 
 ## Run it locally
 
@@ -149,12 +148,12 @@ Free Supabase projects pause after about a week without use. If login says "fetc
 
 ### Scheduled emails (`vercel.json`)
 
-| Route | Schedule (UTC) | New York time |
+| Route | Schedules (UTC) | New York time |
 |---|---|---|
-| `/api/cron/payment-alerts` | `0 13 * * *` | 8:00 am in winter (EST), 9:00 am in summer (EDT) |
-| `/api/cron/weekly-report` | `0 1 * * 1` | Sunday 8:00 pm in winter, 9:00 pm in summer |
+| `/api/cron/payment-alerts` | `0 12 * * *` and `0 13 * * *` | 8 am every day |
+| `/api/cron/weekly-report` | `0 0 * * 1` and `0 1 * * 1` | Sunday 8 pm |
 
-Vercel crons run in UTC and don't follow daylight saving. To keep 8 am / 8 pm in summer, change them to `0 12 * * *` and `0 0 * * 1` in March and back in November. On the free plan a cron can fire any time within its hour. Each alert is recorded in `alerts_sent`, so a late or repeated run never sends it twice. Test without sending: `curl -H "Authorization: Bearer $CRON_SECRET" "https://<app>/api/cron/payment-alerts?dry=1"`.
+Vercel crons run in UTC, so each email has two schedules and the route only acts when it is 8 am (or 8 pm) in New York. Nothing needs editing when the clocks change. On the free plan a cron can fire any time within its hour. Each alert is recorded in `alerts_sent`, so a late or repeated run never sends it twice. Test without sending: `curl -H "Authorization: Bearer $CRON_SECRET" "https://<app>/api/cron/payment-alerts?dry=1"`.
 
 ### Bank sync in production (Plaid)
 
