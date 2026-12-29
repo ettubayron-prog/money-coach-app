@@ -13,7 +13,9 @@
     "demo:clear": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/demo-data.mts clear",
     "test": "vitest run",
     "coverage": "vitest run --coverage --coverage.include=lib/**",
-    "media": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/media.mts"
+    "media": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/media.mts",
+    "test:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 tests/e2e/demo.e2e.mts",
+    "build:demo": "DEMO=1 next build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.137.0",

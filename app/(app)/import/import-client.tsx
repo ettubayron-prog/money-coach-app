@@ -75,7 +75,7 @@ export function ImportClient({ accounts, userId }: { accounts: Pick<Account, "id
       {pending ? (
         <PreviewList preview={pending.preview} accountType={accounts.find((a) => a.id === accountId)?.type} saving={busy} onSave={save} onCancel={() => setPending(null)} />
       ) : mode === "sheet" ? (
-        <SheetImport accountId={accountId} accountType={accounts.find((a) => a.id === accountId)?.type} onPreview={setPending} onMessage={setMessage} />
+        <SheetImport onSample={(type) => setAccountId(accounts.find((a) => a.type === type)?.id ?? accountId)} accountId={accountId} accountType={accounts.find((a) => a.id === accountId)?.type} onPreview={setPending} onMessage={setMessage} />
       ) : DEMO ? (
         <p className="text-sm text-muted-foreground">Reading PDFs needs Claude and private file storage, so it is off in the demo. In the real app Claude reads the statement and you check the rows before saving.</p>
       ) : (
@@ -132,7 +132,8 @@ async function readSheet(file: File): Promise<string[][]> {
   );
 }
 
-function SheetImport({ accountId, accountType, onPreview, onMessage }: {
+function SheetImport({ accountId, accountType, onSample, onPreview, onMessage }: {
+  onSample: (type: "credit" | "checking") => void;
   accountId: string;
   accountType?: string;
   onPreview: (p: Pending) => void;
@@ -184,7 +185,7 @@ function SheetImport({ accountId, accountType, onPreview, onMessage }: {
 
   return (
     <div className="flex flex-col gap-4">
-      <DemoImport onFile={onFile} />
+      <DemoImport onFile={(file, type) => { onSample(type); void onFile(file); }} />
       <input
         type="file"
         aria-label="Choose a CSV or Excel file"

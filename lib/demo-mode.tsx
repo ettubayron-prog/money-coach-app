@@ -5,7 +5,7 @@ export function DemoBanner() {
   return null;
 }
 
-export function DemoImport({ onFile }: { onFile: (file: File) => void }) {
+export function DemoImport({ onFile }: { onFile: (file: File, account: "credit" | "checking") => void }) {
   void onFile;
   return null;
 }
