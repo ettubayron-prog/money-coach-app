@@ -318,7 +318,7 @@ function BudgetRow({ row: r }: { row: CategoryRow }) {
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="min-w-0 truncate text-[15px]">{r.name}</p>
+        <p className="min-w-0 break-words text-[15px]">{r.name}</p>
         <p className={cn("amount flex shrink-0 items-center gap-1 text-sm", isWarning(r) && "text-warning", wellOver && "font-semibold text-destructive", usedUp && "text-muted-foreground")}>
           {wellOver && <CircleAlert className="size-3.5" aria-hidden />}
           {/* Cents over must not read "$0 over". */}
