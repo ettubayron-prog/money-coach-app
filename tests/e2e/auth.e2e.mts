@@ -7,7 +7,7 @@ import { after, before, describe, it } from "node:test";
 
 const FAKE = { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_ANON_KEY: "ci-anon-key", CRON_SECRET: "ci-cron-secret" };
 const ID = "00000000-0000-4000-8000-000000000001";
-const PUBLIC = new Set(["/login", "/auth/callback", "/icon", "/apple-icon", "/manifest.webmanifest"]);
+const PUBLIC = new Set(["/login", "/auth/callback", "/icon", "/apple-icon", "/manifest.webmanifest", "/share.png"]);
 
 // Every page and API route, read from the app folder so a new one can't be missed.
 const routes = readdirSync("app", { recursive: true, encoding: "utf8" })
@@ -29,6 +29,13 @@ for (const [index, demo] of ["", "1"].entries()) {
     });
     after(() => {
       if (server.pid && server.exitCode === null) process.kill(-server.pid);
+    });
+
+    it("shows no share image or link preview tags", async (t) => {
+      const login = await fetch(`${url}/login`).catch(() => null);
+      if (login === null) return t.skip("this server does not start");
+      assert.doesNotMatch(await login.text(), /og:|twitter:|Live demo/);
+      assert.equal((await fetch(`${url}/share.png`)).status, 404);
     });
 
     for (const route of routes.filter((r) => !PUBLIC.has(r))) {

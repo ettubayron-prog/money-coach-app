@@ -1,4 +1,4 @@
-import { DemoBanner } from "@/lib/demo-mode";
+import { DEMO, DemoBanner } from "@/lib/demo-mode";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -13,9 +13,22 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// What a shared link to the public demo shows. The normal app gets none of it.
+const demoTitle = "Money Coach | Live demo";
+const demoDescription = "Try Money Coach, a budget app that shows one number: what I can safely spend. No login needed, and all the data is made up.";
+const demoImage = { url: "/share.png", width: 1200, height: 630, alt: "Money Coach sample data: $515.79 safe to spend this month" };
+const demoMetadata: Metadata = {
+  metadataBase: new URL("https://money-coach-demo.vercel.app"),
+  title: demoTitle,
+  description: demoDescription,
+  openGraph: { type: "website", url: "/", siteName: "Money Coach", title: demoTitle, description: demoDescription, images: [demoImage] },
+  twitter: { card: "summary_large_image", title: demoTitle, description: demoDescription, images: [demoImage] },
+};
+
 export const metadata: Metadata = {
   title: "Money Coach",
   description: "Personal spending, savings and credit tracker",
+  ...(DEMO && demoMetadata),
   appleWebApp: { capable: true, title: "Money", statusBarStyle: "default" },
 };
 
