@@ -34,3 +34,6 @@
 - A new table needs: a migration with RLS, `lib/database.types.ts`, `DEFAULTS` in `demo/db.ts` and a case in `tests/rls.test.ts`.
 - `supabase/config.toml` names the local project; use another name to avoid sharing a local database with another checkout.
 
+
+## Two repos
+- A product fix is not done until it is in both this repo and the private copy of the app. Demo-only code stays here.
