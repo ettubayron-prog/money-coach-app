@@ -56,6 +56,12 @@ export function nextPaycheck(paychecks: Pay[], today: string) {
   return { date, amount };
 }
 
+// How many days the safe number has to last, counting today: to the end of the month,
+// or to the day before payday when that comes later (no new money arrives before it).
+export function daysToCover(today: string, daysLeftInMonth: number, payday: string | null): number {
+  return Math.max(daysLeftInMonth, payday ? daysBetween(today, payday) : 0);
+}
+
 export function homeSteps(input: {
   today: string;
   safe: number;

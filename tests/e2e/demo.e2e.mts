@@ -45,7 +45,7 @@ after(async () => {
 const money = (text: string) => Number(text.replace(/[^0-9.−-]/g, "").replace("−", "-"));
 async function safeToSpend() {
   await page.goto("/");
-  const block = page.getByText("Safe to spend this month").locator("..");
+  const block = page.getByText(/^Safe to spend (this month|until payday)$/).locator("..");
   await block.getByText(/\$/).first().waitFor();
   return money((await block.innerText()).match(/-?−?\$[\d,]+\.\d\d/)![0]);
 }

@@ -10,6 +10,8 @@ Money is stored with 2 decimals. Where amounts are compared, they are compared a
 
 Cash $642.18, card $86.40, bills $32.99: `642.18 − 86.40 − 32.99 = 522.79`. Budgets have $600 left, so it shows **$522.79**. With $400 left in budgets it would show $400.00.
 
+**Per day:** that number divided by the days it has to last, counting today: to the end of the month, or to the day before payday when payday comes later. On Dec 30 with payday on Jan 8 that is 9 days: `522.79 / 9 =` **$58.09 a day**. Dividing by the 2 days left in December would say $261.40 a day and leave nothing for the week after.
+
 ## Month budgets and refunds (`lib/budget.ts`)
 
 **Rule:** a budget is used by expenses, and money back on a credit card gives it back.

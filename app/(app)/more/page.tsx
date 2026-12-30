@@ -2,7 +2,7 @@ import { DEMO } from "@/lib/demo-mode";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  Banknote, CalendarDays, CreditCard, Gauge, Landmark, Languages, Lightbulb, ListChecks,
+  Banknote, CreditCard, Gauge, Landmark, Languages, Lightbulb, ListChecks,
   PieChart, PiggyBank, ChartColumn, Repeat, Settings, Upload, Wallet, type LucideIcon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +22,6 @@ const groups: { title: string; tint: string; links: { href: string; label: strin
     tint: "bg-muted text-foreground",
     links: [
       { href: "/insights", label: "Insights", icon: ChartColumn },
-      { href: "/calendar", label: "Calendar", icon: CalendarDays },
       { href: "/goals", label: "Savings goals", icon: PiggyBank },
       { href: "/categories", label: "Budgets", icon: PieChart },
       { href: "/paychecks", label: "Paychecks", icon: Banknote },

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlignLeft, House, Menu, MessageSquare, Plus } from "lucide-react";
+import { AlignLeft, CalendarDays, House, Menu, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const tabs = [
   { href: "/", label: "Home", icon: House },
   { href: "/transactions", label: "Activity", icon: AlignLeft },
   { href: "/add", label: "Add", icon: Plus },
-  { href: "/ask", label: "Ask", icon: MessageSquare },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/more", label: "More", icon: Menu },
 ];
 

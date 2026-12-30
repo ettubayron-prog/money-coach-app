@@ -56,7 +56,7 @@ flowchart LR
   App --> Resend[Resend<br/>email alerts]
 ```
 
-Every table has a Row Level Security policy (`user_id = auth.uid()`), so the database enforces who sees what, not only the app code. Plaid tokens live in a table with no browser access and are encrypted with AES-256-GCM. Cron routes answer 401 without the secret.
+Every table has Row Level Security on, with a `user_id = auth.uid()` policy on each one the browser can read, so the database enforces who sees what, not only the app code. Plaid tokens live in a table with no browser access and are encrypted with AES-256-GCM. Cron routes answer 401 without the secret.
 
 ## Testing
 

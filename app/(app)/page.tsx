@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { splitOverBudget } from "@/lib/budget-suggest";
 import { setBudget } from "./categories/actions";
 import { buttonVariants } from "@/components/ui/button";
-import { homeSteps, nextPaycheck } from "@/lib/next-steps";
+import { daysToCover, homeSteps, nextPaycheck } from "@/lib/next-steps";
 import { CardRemindersCallout } from "@/components/card-reminders-callout";
 import { BankStatus } from "@/components/bank-status";
 import { listConnections } from "@/lib/bank-sync";
@@ -108,8 +108,6 @@ async function Home() {
   const subs = await loadSubscriptions(supabase, today);
   const userId = (await supabase.auth.getClaims()).data?.claims.sub;
   const connections = plaidConfigured() && userId ? await listConnections(userId) : [];
-  // Today counts as a day you can still spend.
-  const daysLeft = month.days - Number(today.slice(8, 10)) + 1;
   // Bills in the next 14 days (about one paycheck): the calendar's plus subscriptions not already on it.
   const bills = billsDue(addDays(today, -3), addDays(today, 14), payments.data!, subs).reduce((sum, b) => sum + b.amount, 0);
   // Only with a bank account to compare against.
@@ -119,6 +117,9 @@ async function Home() {
   const safe = spendable ? spendable.safe : s.left;
   const budgetUsedUp = spendable?.budgetLeft === 0 && spendable.available > 0;
   const payday = nextPaycheck(paychecks, today);
+  // Today counts as a day you can still spend.
+  const daysLeftInMonth = month.days - Number(today.slice(8, 10)) + 1;
+  const days = daysToCover(today, daysLeftInMonth, payday?.date ?? null);
   const closings = cards.map((c) => ({ ...c, nextClosing: cardStatus(c, () => 0, today).nextClosing }));
   const steps = homeSteps({
     today,
@@ -158,7 +159,7 @@ async function Home() {
       </header>
 
       <section aria-label="Safe to spend" className="flex flex-col gap-2">
-        <p className="text-muted-foreground">{!hasCash ? "Left this month" : safe < 0 ? "You're short for your card and bills" : "Safe to spend this month"}</p>
+        <p className="text-muted-foreground">{!hasCash ? "Left this month" : safe < 0 ? "You're short for your card and bills" : days > daysLeftInMonth ? "Safe to spend until payday" : "Safe to spend this month"}</p>
         <p className={cn("text-[60px] leading-none font-semibold tracking-tight tabular-nums", safe < 0 && "text-warning")}>
           <PopNumber text={formatMoney(Math.abs(safe))} />
         </p>
@@ -182,7 +183,7 @@ async function Home() {
           </>
         )}
         <p className="text-[15px]">
-          {safe > 0 && `${formatMoney(safe / daysLeft)} a day for ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`}
+          {safe > 0 && `${formatMoney(safe / days)} a day for ${days} ${days === 1 ? "day" : "days"}`}
           {safe > 0 && payday && " · "}
           {payday && `${safe > 0 ? "payday" : "Payday"} around ${formatDay(payday.date)}`}
         </p>

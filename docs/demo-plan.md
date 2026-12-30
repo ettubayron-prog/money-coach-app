@@ -1,6 +1,6 @@
 # Demo plan
 
-Goal: a recruiter opens a link and is using Money Coach with sample data in under five seconds, with no login and nothing real behind it.
+Goal: a visitor opens a link and is using Money Coach with sample data in under five seconds, with no login and nothing real behind it.
 
 ## Screens and actions
 
@@ -23,20 +23,20 @@ Goal: a recruiter opens a link and is using Money Coach with sample data in unde
 | Subscriptions `/subscriptions`, Savings `/savings`, Insights `/insights`, Rules `/rules` | transactions, rules | none | none | Works |
 | Bank `/bank` | bank_connections, accounts | `linkToken`, `finishConnect`, `connectTestBank`, `syncNow`, `disconnect` | Plaid, admin database | Explains the feature and says it is off |
 | Settings `/settings` | settings, ai_usage | `saveSettings`, `previewAlerts`, `previewWeekly`, `sendTestEmail`, sign out | Claude, Resend | Settings save. Email and sign-out are off |
-| Ask `/ask`, Glossary `/glossary`, More `/more` | none | none | none | Work |
+| Glossary `/glossary`, More `/more` | none | none | none | Work |
 | Login `/login`, `/auth/callback` | auth | sign in | Supabase Auth | Redirects to Home |
 | `/api/cron/*`, `/api/statements/[id]` | admin database, storage | alerts_sent | Resend, Claude | Refused (no secret, no file) |
 
 ## Two ways to build it
 
-**A. A browser-only data layer.** Ship the demo as a single-page app where data lives in the browser. Nothing runs on a server, so it cannot break anything. But the screens are React server components that call server actions. Each would need a second, client-side version, or a custom bundler setup that fakes Next.js. The recruiter would be using a copy, and every new screen would have to be built twice.
+**A. A browser-only data layer.** Ship the demo as a single-page app where data lives in the browser. Nothing runs on a server, so it cannot break anything. But the screens are React server components that call server actions. Each would need a second, client-side version, or a custom bundler setup that fakes Next.js. The visitor would be using a copy, and every new screen would have to be built twice.
 
 **B. The same app as a second deployment, with the outside world swapped at build time.** `DEMO=1` makes the bundler replace the few modules that talk to Supabase, Plaid, Anthropic and Resend. The Supabase client becomes a small in-memory database filled with sample data. Each visitor's changes are a compressed list in their own cookie, replayed on top of the sample data on each request.
 
 | | A. Browser only | B. Build-time swap |
 |---|---|---|
 | Safety | Nothing on a server | A server with no secrets and no database |
-| Real code the recruiter runs | `lib/` math; screens rewritten | Same screens, server actions and `lib/` |
+| Real code the visitor runs | `lib/` math; screens rewritten | Same screens, server actions and `lib/` |
 | Upkeep | Two versions of each screen | One small folder, `demo/` |
 | Cost | Free | Free (Vercel Hobby) |
 

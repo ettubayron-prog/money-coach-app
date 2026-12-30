@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeSteps, nextPaycheck, payHistory } from "../lib/next-steps";
+import { daysToCover, homeSteps, nextPaycheck, payHistory } from "../lib/next-steps";
 
 const deposit = (date: string, amount = 300, original_description = "ACME PAYROLL") => ({ id: `${date}-${amount}`, date, amount, original_description });
 const biweekly = [deposit("2026-12-18"), deposit("2026-12-04"), deposit("2026-11-20"), deposit("2026-11-06")];
@@ -44,5 +44,15 @@ describe("DailyPay deposits that name the employer", () => {
     for (const paychecks of [history, payHistory(logged, paydays)]) {
       expect(homeSteps({ today: "2026-12-28", safe: -50, atRisk: false, paychecks, cards: [] })).toEqual([]);
     }
+  });
+});
+
+describe("days the safe number has to last", () => {
+  it("runs to payday when payday is after the month ends", () => {
+    expect(daysToCover("2026-12-30", 2, "2027-01-08")).toBe(9); // Dec 30 to Jan 7
+  });
+  it("runs to the end of the month when payday comes sooner, or is unknown", () => {
+    expect(daysToCover("2026-12-10", 22, "2026-12-18")).toBe(22);
+    expect(daysToCover("2026-12-30", 2, null)).toBe(2);
   });
 });
