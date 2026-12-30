@@ -61,6 +61,22 @@ test("opens on Home with no login", async () => {
   assert.equal(new URL(page.url()).pathname, "/");
 });
 
+test("a shared link gets a title, a description and an image, with no login", async () => {
+  const meta = (name: string) => page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute("content");
+  assert.equal(await page.title(), "Money Coach | Live demo");
+  const description = (await meta("description"))!;
+  assert.ok(description.length >= 100 && description.length <= 160, `${description.length} characters`);
+  assert.equal(await meta("og:description"), description);
+  assert.equal(await meta("twitter:card"), "summary_large_image");
+  const image = "https://money-coach-demo.vercel.app/share.png";
+  assert.equal(await meta("og:image"), image);
+  assert.equal(await meta("twitter:image"), image);
+  const res = await fetch(`${URL_}/share.png`);
+  assert.equal(res.headers.get("content-type"), "image/png");
+  const png = Buffer.from(await res.arrayBuffer());
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+});
+
 test("a one-line purchase lowers safe to spend by its amount", async () => {
   await page.goto("/add");
   await page.getByLabel("Type it the way you").fill("10.25 pizza credit");
