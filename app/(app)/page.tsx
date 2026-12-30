@@ -4,7 +4,7 @@ import { ChevronRight, CircleAlert, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatMoney } from "@/lib/format";
 import { addDays, formatDay, formatLongDay, todayNY } from "@/lib/dates";
-import { billsDue, isOther, monthInfo, safeToSpend, shiftMonth, summarizeMonth, topStore, type CategoryRow } from "@/lib/budget";
+import { billsDue, cutBackCategory, isOther, isWellOver, monthInfo, safeToSpend, shiftMonth, summarizeMonth, topStore, type CategoryRow } from "@/lib/budget";
 import { lastFullMonths } from "@/lib/budget-suggest";
 import { cardStatus } from "@/lib/card";
 import { loadSubscriptions } from "@/lib/load-subscriptions";
@@ -134,10 +134,17 @@ async function Home() {
   const upcoming = billsDue(today, addDays(today, 45), payments.data!, subs).slice(0, 3);
   const budgets = s.rows.filter((r) => r.budget > 0);
   const worstFirst = [...budgets].sort((a, b) => Number(isWarning(b)) - Number(isWarning(a)));
-  // "Other" says nothing, so the callout names its biggest store, or leaves it out.
+  const cutBack = safe < 0 ? cutBackCategory(s.rows) : null;
+  // "Other" says nothing, so both callouts name its biggest store, or leave it out.
+  const cutStore = cutBack && isOther(cutBack.name) ? topStore(all.filter((t) => t.date >= month.start), cutBack.id!) : null;
   const other = alwaysOver.find((c) => isOther(c.name));
   const otherStore = other ? topStore(all.filter((t) => lastFullMonths(today).includes(t.date.slice(0, 7))), other.id) : null;
   const repeats = alwaysOver.filter((c) => c !== other || otherStore);
+  // "See what I spent" opens the one that's furthest over right now.
+  const worstRepeat = s.rows.find((r) => repeats.some((c) => c.id === r.id));
+  const repeatStore = worstRepeat && isOther(worstRepeat.name) ? otherStore : null;
+  const storeLink = (store: { merchant: string }) => `q=${encodeURIComponent(store.merchant)}`;
+  const sortLink = (store: { merchant: string }) => `/categories/other?store=${encodeURIComponent(store.merchant)}`;
   const reviewNames = [...new Set(review.data!.map((t) => t.merchant))].slice(0, 3).join(", ");
 
   return (
@@ -156,6 +163,24 @@ async function Home() {
           <PopNumber text={formatMoney(Math.abs(safe))} />
         </p>
         <BankStatus connections={connections} />
+        {cutBack && (!isOther(cutBack.name) || cutStore) && (
+          <>
+            <Link href={`/transactions?month=${ym}&category=${cutBack.id}${cutStore ? `&${storeLink(cutStore)}` : ""}`} className="flex min-h-11 items-center gap-2 text-[15px]">
+              <span>
+                Next step: hold back on <span className="font-semibold">{cutStore?.merchant ?? cutBack.name}</span>.{" "}
+                {cutStore
+                  ? `You spent ${formatMoney(cutStore.total)} there this month, and Other is ${formatMoney(-cutBack.left)} over budget.`
+                  : `It's ${formatMoney(-cutBack.left)} over budget.`}
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
+            {cutStore && (
+              <Link href={sortLink(cutStore)} className="flex min-h-11 items-center text-sm underline underline-offset-2">
+                Give {cutStore.merchant} its own category
+              </Link>
+            )}
+          </>
+        )}
         <p className="text-[15px]">
           {safe > 0 && `${formatMoney(safe / daysLeft)} a day for ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`}
           {safe > 0 && payday && " · "}
@@ -183,7 +208,7 @@ async function Home() {
 
       <CardRemindersCallout accounts={accounts.data!} />
 
-      {(steps.length > 0 || lowBills.length > 0 || repeats.length > 0) && (
+      {(steps.length > 0 || lowBills.length > 0 || worstRepeat) && (
         <section aria-label="Next steps" className="flex gap-3 rounded-2xl bg-warning-bg p-4 text-warning">
           <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div className="flex min-w-0 flex-col gap-2 text-sm">
@@ -200,15 +225,26 @@ async function Home() {
                 </button>
               </form>
             ))}
-            {otherStore && (
-              <Link href={`/categories/other?store=${encodeURIComponent(otherStore.merchant)}`} className="underline underline-offset-2">
-                In Other, the most went to {otherStore.merchant}. Give it a category.
-              </Link>
-            )}
-            {repeats.length > 0 && (
-              <Link href="/categories" className="underline underline-offset-2">
-                Over budget 3 months in a row: {repeats.map((c) => c.name).join(", ")}. Adjust budgets.
-              </Link>
+            {worstRepeat && (
+              <>
+                <p>
+                  Over budget 3 months in a row: {repeats.map((c) => c.name).join(", ")}.
+                  {repeatStore && ` In Other, the most went to ${repeatStore.merchant}.`}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-4">
+                  <Link href={`/transactions?category=${worstRepeat.id}${repeatStore ? `&${storeLink(repeatStore)}` : ""}`} className={buttonVariants({ className: "h-11 px-4" })}>
+                    See what I spent
+                  </Link>
+                  {repeatStore && (
+                    <Link href={sortLink(repeatStore)} className="flex h-11 items-center underline underline-offset-2">
+                      Give it a category
+                    </Link>
+                  )}
+                  <Link href="/categories" className="flex h-11 items-center underline underline-offset-2">
+                    Adjust budgets
+                  </Link>
+                </div>
+              </>
             )}
             {cardStep && remindOn && remindOn > today && <RemindButton title={steps.find((step) => step.includes(cardStep.name))!} date={remindOn} />}
           </div>
@@ -278,20 +314,23 @@ const isWarning = (r: CategoryRow) => !isUsedUp(r) && (r.pace === "over" || r.pa
 function BudgetRow({ row: r }: { row: CategoryRow }) {
   const usedUp = isUsedUp(r);
   const whole = (n: number) => formatMoney(Math.round(n)).replace(/\.00$/, "");
+  const wellOver = isWellOver(r);
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="min-w-0 truncate text-[15px]">{r.name}</p>
-        <p className={cn("amount shrink-0 text-sm", isWarning(r) && "text-warning", usedUp && "text-muted-foreground")}>
+        <p className="min-w-0 break-words text-[15px]">{r.name}</p>
+        <p className={cn("amount flex shrink-0 items-center gap-1 text-sm", isWarning(r) && "text-warning", wellOver && "font-semibold text-destructive", usedUp && "text-muted-foreground")}>
+          {wellOver && <CircleAlert className="size-3.5" aria-hidden />}
           {/* Cents over must not read "$0 over". */}
           {r.left < 0 ? `${r.left > -1 ? formatMoney(-r.left) : whole(-r.left)} over` : `${whole(r.left)} left`}
+          {wellOver && " · well over"}
           {isWarning(r) && r.pace === "at risk" && " · at risk"}
           {usedUp && " · all used"}
         </p>
       </div>
       <div className="h-1.5 rounded-full bg-muted" aria-hidden>
         <div
-          className={cn("h-1.5 rounded-full", isWarning(r) ? "bg-warning-bar" : usedUp ? "bg-muted-foreground/50" : "bg-foreground")}
+          className={cn("h-1.5 rounded-full", wellOver ? "bg-destructive" : isWarning(r) ? "bg-warning-bar" : usedUp ? "bg-muted-foreground/50" : "bg-foreground")}
           style={{ width: `${Math.min(100, r.usedPct * 100)}%` }}
         />
       </div>

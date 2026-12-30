@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billsDue, safeToSpend, summarizeMonth, topStore } from "../lib/budget.ts";
+import { billsDue, cutBackCategory, isWellOver, safeToSpend, summarizeMonth, topStore, type CategoryRow } from "../lib/budget.ts";
 
 describe("safeToSpend", () => {
   const month = (budgetTotal: number, spent = 0, refunds = 0) => ({ budgetTotal, spent, refunds });
@@ -60,6 +60,31 @@ describe("summarizeMonth with splits", () => {
     });
     expect(s.spent).toBe(30);
     expect(Object.fromEntries(s.rows.map((r) => [r.id, r.spent]))).toEqual({ food: 20.5, home: 9.5 });
+  });
+});
+
+describe("cutBackCategory", () => {
+  const row = (name: string, budget: number, spent: number, id: string | null = name) =>
+    ({ id, name, budget, spent, left: budget - spent }) as CategoryRow;
+
+  it("picks the flexible category furthest over in dollars", () => {
+    expect(cutBackCategory([row("Fun", 20, 35), row("Eating out", 100, 140)])?.name).toBe("Eating out");
+  });
+  it("never picks a bill, a card payment or unsorted spending", () => {
+    const rows = [row("Phone", 40, 90), row("Credit card payment", 50, 300), row("Rent", 500, 900), row("Not sorted yet", 0, 80, null), row("Fun", 60, 65)];
+    expect(cutBackCategory(rows)?.name).toBe("Fun");
+  });
+  it("says nothing when no flexible category is over", () => {
+    expect(cutBackCategory([row("School", 50, 200), row("Fun", 60, 60)])).toBeNull();
+  });
+});
+
+describe("isWellOver", () => {
+  it("turns strong only past 20% over budget", () => {
+    expect(isWellOver({ budget: 100, spent: 120 })).toBe(false);
+    expect(isWellOver({ budget: 100, spent: 120.01 })).toBe(true);
+    expect(isWellOver({ budget: 100, spent: 101 })).toBe(false);
+    expect(isWellOver({ budget: 0, spent: 50 })).toBe(false);
   });
 });
 

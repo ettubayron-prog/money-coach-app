@@ -164,6 +164,19 @@ export function summarizeMonth(input: {
   };
 }
 
+// More than 20% past the budget gets the strong color on Home.
+export const isWellOver = (r: { spent: number; budget: number }) => r.budget > 0 && r.spent > r.budget * 1.2;
+
+// Bills and things you need to get to work or class: never suggested as a cut.
+// shortcut: matched by name, add a "fixed" column if people rename or add bills that slip through.
+const NOT_FLEXIBLE = /phone|subscription|school|tuition|transport|rent|bill|utilit|insurance|loan|card|payment|debt|medic|health/i;
+
+// The category to ease up on when money is short: the most over budget, in dollars.
+export function cutBackCategory(rows: CategoryRow[]): CategoryRow | null {
+  const over = rows.filter((r) => r.id && r.budget > 0 && r.left < 0 && !NOT_FLEXIBLE.test(r.name));
+  return over.sort((a, b) => a.left - b.left)[0] ?? null;
+}
+
 // Money sent through these is often to a person: never named on Home.
 const PERSON_PAYMENT = /zelle|venmo|cash ?app|^sqc\b/i;
 
