@@ -10,11 +10,7 @@
 
 **The hardest part:** a public demo that runs the real app and the real money math with no database, bank or AI behind it, in a way that cannot reach my real data. The build swaps those modules for local stand-ins, and a test fails if demo code can import a real one. [How it works](docs/demo-plan.md).
 
-**Try it:** the demo is built but not published yet. It needs no accounts or keys:
-
-```bash
-npm install && npm run build:demo && DEMO=1 npm start
-```
+**Try it:** [money-coach-demo.vercel.app](https://money-coach-demo.vercel.app). No login, sample data only.
 
 <img src="docs/screenshots/home.png" width="300" alt="Home screen: safe to spend this month and budgets">
 
