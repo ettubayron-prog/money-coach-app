@@ -66,7 +66,7 @@ Logged Jan 8, $400. A $400 deposit on Jan 11 matches; on Jan 12 it does not.
 
 **Rule:** gross is hours times rate; estimated take-home is gross times your take-home percent. The next payday follows the usual weekday and rhythm of the last 4.
 
-`22.5 × 19.25 = 433.125 →` **$433.13** gross; `433.13 × 82% = 355.1666 →` **$355.17**. Fridays, then one deposit on Saturday Jan 9: the next is still a Friday, **Jan 22**.
+`22.5 × 20.05 = 451.125 →` **$451.13** gross; `451.13 × 82% = 369.9266 →` **$369.93**. Fridays, then one deposit on Saturday Jan 9: the next is still a Friday, **Jan 22**.
 
 ## Repeating bills (`lib/schedule.ts`)
 

@@ -12,7 +12,7 @@ export const USER_ID = "00000000-0000-4000-8000-000000000000";
 // Column defaults copied from supabase/migrations: what an insert leaves out.
 const DEFAULTS: Record<string, Record<string, unknown>> = {
   dismissed_offers: {},
-  user_settings: { hourly_rate: 19.25, take_home_percent: 82, time_zone: "America/New_York", alert_email: null, credit_target_score: null, credit_util_target: 10, credit_months_open: 12 },
+  user_settings: { hourly_rate: 20, take_home_percent: 82, time_zone: "America/New_York", alert_email: null, credit_target_score: null, credit_util_target: 10, credit_months_open: 12 },
   accounts: { statement_closing_day: null, payment_due_day: null, credit_limit: null, current_balance: 0, last4: null, last_statement_balance: null, last_statement_date: null },
   categories: { monthly_budget: 0, neutral_color: "#737373", sort_order: 0 },
   imports: { account_id: null, storage_path: null, status: "pending", transactions_detected: 0, error: null },

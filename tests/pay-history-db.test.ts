@@ -15,7 +15,7 @@ describe.skipIf(!isLocal || !anonKey || !serviceKey)("pay deposits in the databa
   const admin = () => createClient<Database>(url!, serviceKey!, opts);
   afterAll(async () => void (userId && (await admin().auth.admin.deleteUser(userId))));
 
-  it("finds payroll and DailyPay payday deposits, not advances", async () => {
+  it("finds payroll deposits, not other money in", async () => {
     const email = `pay-${Date.now()}@example.test`;
     const password = "test-password-" + Math.random().toString(36).slice(2);
     userId = (await admin().auth.admin.createUser({ email, password, email_confirm: true })).data.user!.id;
@@ -26,11 +26,9 @@ describe.skipIf(!isLocal || !anonKey || !serviceKey)("pay deposits in the databa
       account_id: account, date, merchant, original_description, amount: 50, type: "income", unique_hash: date,
     });
     const { error } = await db.from("transactions").insert([
-      row("2027-01-07", "Target", "DAILYPAY TARGET 0000"), // saved before it was called Paycheck
-      row("2027-01-06", "Paycheck", "DAILYPAY DAILY PAYM 0000"),
-      row("2027-01-05", "Paycheck", "DAILYPAY CARD 0000"),
+      row("2027-01-07", "Paycheck", "ACME PAYROLL"),
       row("2027-01-04", "Paycheck", "ACME PAYROLL"),
-      row("2027-01-03", "Target", "TARGET REFUND"),
+      row("2027-01-03", "Corner Store", "CORNER STORE REFUND"),
     ]);
     expect(error).toBeNull();
     expect((await loadPayHistory(db)).map((p) => p.pay_date)).toEqual(["2027-01-07", "2027-01-04"]);

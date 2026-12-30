@@ -15,7 +15,7 @@ export function netPay(gross: number, takeHomePercent: number, realNet?: number 
 }
 
 // Bank descriptions that mean "your employer paid you".
-export const PAYROLL_DEPOSIT = /PAYROLL|DIRECT DEP|DIR DEP|PAYCHECK|SALARY|DAILYPAY/i;
+export const PAYROLL_DEPOSIT = /PAYROLL|DIRECT DEP|DIR DEP|PAYCHECK|SALARY/i;
 
 export function daysBetween(a: string, b: string): number {
   return Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;

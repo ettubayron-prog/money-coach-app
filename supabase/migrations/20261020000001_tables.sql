@@ -7,7 +7,7 @@
 -- ───────────────────────── settings ─────────────────────────
 create table public.user_settings (
   user_id           uuid primary key default auth.uid() references auth.users (id) on delete cascade,
-  hourly_rate       numeric(10,2) not null default 19.25,
+  hourly_rate       numeric(10,2) not null default 20.00,
   -- Used only when a paycheck is logged without the real net amount.
   -- Updated to your real average after 2 paychecks with real net amounts.
   take_home_percent numeric(5,2)  not null default 82 check (take_home_percent > 0 and take_home_percent <= 100),

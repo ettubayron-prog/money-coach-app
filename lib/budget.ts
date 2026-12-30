@@ -147,7 +147,7 @@ export function summarizeMonth(input: {
   const refunds = round2(
     input.transactions.filter((t) => t.type === "income" && t.account_type === "credit").reduce((s, t) => s + t.amount, 0)
   );
-  // Income = every deposit into checking/savings/cash (DailyPay, Zelle, logged paychecks…).
+  // Income = every deposit into checking/savings/cash (payroll, Zelle, logged paychecks…).
   // Money back on a credit card is a refund, counted separately.
   const income = round2(input.transactions.filter((t) => t.type === "income" && t.account_type !== "credit").reduce((s, t) => s + t.amount, 0));
   return {

@@ -3,32 +3,26 @@ import { addDays, formatShortDate } from "./dates";
 import { daysBetween } from "./card";
 import { formatMoney } from "./format";
 
-// `varies`: what arrived is what was left after advances, so it says when payday is, not how much.
-type Pay = { pay_date: string; net_amount: number; varies?: boolean };
-
-// DailyPay's payday deposit names the employer. Everything else it sends is an advance.
-const DAILYPAY = /DAILY ?PAY/i;
-const isAdvance = (description: string) => DAILYPAY.test(description) && !/TARGET/i.test(description);
+type Pay = { pay_date: string; net_amount: number };
 
 // Logged paychecks plus synced payroll deposits, newest first. A deposit linked to a
-// logged paycheck counts once, and an advance is not a payday.
+// logged paycheck counts once.
 export function payHistory(
   logged: (Pay & { transaction_id: string | null })[],
-  deposits: { id: string; date: string; amount: number; original_description: string }[]
+  deposits: { id: string; date: string; amount: number }[]
 ): Pay[] {
   const linked = new Set(logged.map((p) => p.transaction_id));
-  const fromDailyPay = new Set(deposits.filter((d) => DAILYPAY.test(d.original_description)).map((d) => d.id));
   const all: Pay[] = [
-    ...logged.map((p) => ({ ...p, varies: fromDailyPay.has(p.transaction_id ?? "") })),
+    ...logged,
     ...deposits
-      .filter((d) => !linked.has(d.id) && !isAdvance(d.original_description))
-      .map((d) => ({ pay_date: d.date, net_amount: d.amount, varies: fromDailyPay.has(d.id) })),
+      .filter((d) => !linked.has(d.id))
+      .map((d) => ({ pay_date: d.date, net_amount: d.amount })),
   ];
   // A paycheck split between two accounts is one payday.
   const byDate = new Map<string, Pay>();
   for (const p of all) {
     const day = byDate.get(p.pay_date);
-    byDate.set(p.pay_date, { pay_date: p.pay_date, net_amount: (day?.net_amount ?? 0) + p.net_amount, varies: day?.varies || p.varies });
+    byDate.set(p.pay_date, { pay_date: p.pay_date, net_amount: (day?.net_amount ?? 0) + p.net_amount });
   }
   return [...byDate.values()].sort((a, b) => b.pay_date.localeCompare(a.pay_date));
 }
@@ -52,7 +46,7 @@ export function nextPaycheck(paychecks: Pay[], today: string) {
   // Move the last payday to the usual weekday first (one late deposit shouldn't shift the rest).
   let date = addDays(last[0].pay_date, ((usual - weekdays[0] + 10) % 7) - 3);
   while (date <= today || date <= last[0].pay_date) date = addDays(date, step);
-  const amount = last.some((p) => p.varies) ? null : Math.round(median(last.map((p) => p.net_amount)) * 100) / 100;
+  const amount = Math.round(median(last.map((p) => p.net_amount)) * 100) / 100;
   return { date, amount };
 }
 
@@ -73,8 +67,7 @@ export function homeSteps(input: {
   const steps: string[] = [];
 
   const pay = input.safe < 0 ? nextPaycheck(input.paychecks, input.today) : null;
-  // No amount, no promise that it covers anything.
-  if (pay && pay.amount !== null) {
+  if (pay) {
     const gap = -input.safe;
     const when = `about ${formatMoney(pay.amount)} on ${formatShortDate(pay.date)}`;
     steps.push(

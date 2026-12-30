@@ -83,8 +83,8 @@ describe("paychecks", () => {
     expect(nextPaycheck(pays, "2027-01-10")?.date).toBe("2027-01-22");
   });
   it("rounds pay to the cent", () => {
-    expect(grossPay(22.5, 19.25)).toBe(433.13);
-    expect(netPay(433.13, 82).net).toBe(355.17);
+    expect(grossPay(22.5, 20.05)).toBe(451.13);
+    expect(netPay(451.13, 82).net).toBe(369.93);
     expect(round2(0.1 + 0.2)).toBe(0.3);
   });
 });
