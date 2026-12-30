@@ -113,7 +113,8 @@ export function cardStatus(
 
 // Months and interest to clear a balance paying the same amount each month.
 // null = the payment doesn't cover the interest, so it never ends.
-export function payoff(balance: number, apr: number, payment: number): { months: number; interest: number } | null {
+export function payoff(balance: number, apr: number, payment: number): { months: number; interest: number } | "over 50 years" | null {
+  if (balance <= 0) return { months: 0, interest: 0 };
   let left = balance;
   let interest = 0;
   for (let months = 1; months <= 600; months++) {
@@ -123,5 +124,5 @@ export function payoff(balance: number, apr: number, payment: number): { months:
     left = round2(left + charge - payment);
     if (left <= 0) return { months, interest };
   }
-  return null;
+  return "over 50 years";
 }

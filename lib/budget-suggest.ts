@@ -13,7 +13,8 @@ export type Past = {
 
 export const lastFullMonths = (today: string) => [-3, -2, -1].map((by) => shiftMonth(today.slice(0, 7), by));
 
-const sum = (rows: { amount: number }[]) => rows.reduce((s, r) => s + r.amount, 0);
+// Added as whole cents, so $0.10 + $0.20 is exactly $0.30 when compared with a budget.
+const sum = (rows: { amount: number }[]) => rows.reduce((s, r) => s + Math.round(r.amount * 100), 0) / 100;
 const mostlyBills = (rows: { amount: number; is_recurring: boolean }[]) => sum(rows.filter((t) => t.is_recurring)) > sum(rows) / 2;
 
 // Category id → suggested monthly budget, in whole dollars.

@@ -143,6 +143,7 @@ async function Home() {
   return (
     <div className="flex animate-fade-in flex-col gap-6">
       <header className="flex items-center justify-between">
+        <h1 className="sr-only">Home</h1>
         <p className="text-sm text-muted-foreground">{formatLongDay(today)}</p>
         <Link href="/settings" aria-label="Settings" className="-mr-3 flex size-11 items-center justify-center">
           <User className="size-5" aria-hidden />

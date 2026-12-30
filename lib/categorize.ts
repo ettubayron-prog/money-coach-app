@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import { askForJson, AiUnavailableError, MODEL_FAST } from "./ai/claude";
+import { askForJson, AiUnavailableError, MODEL_FAST } from "@/lib/ai/claude";
 import { asksAlways, learnKey, matchRule } from "./rules";
 
 // Sorting spending into categories, in two steps:

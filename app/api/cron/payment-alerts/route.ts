@@ -3,9 +3,10 @@ import { checkCronSecret, cronSession, cronUser } from "@/lib/cron";
 import { syncBank } from "@/lib/bank-sync";
 import { plaidConfigured } from "@/lib/plaid";
 import { runPaymentAlerts } from "@/lib/alerts";
-import { todayNY } from "@/lib/dates";
+import { hourNY, todayNY } from "@/lib/dates";
 
-// Daily, 8:00 am New York (see vercel.json): first syncs the bank, so new
+// Daily, 8 am New York. vercel.json calls this at 12:00 and 13:00 UTC, and only the
+// call that lands at 8 am in New York does anything, so daylight saving needs no edits. It first syncs the bank, so new
 // purchases arrive even if the app wasn't opened, then emails reminders.
 // Add ?dry=1 to see the email without syncing or sending.
 export const maxDuration = 120;
@@ -13,9 +14,10 @@ export const maxDuration = 120;
 export async function GET(request: NextRequest) {
   const denied = checkCronSecret(request);
   if (denied) return denied;
+  const dryRun = request.nextUrl.searchParams.has("dry");
+  if (!dryRun && hourNY() !== 8) return NextResponse.json({ sent: false, reason: "Not 8 am in New York." });
   try {
     const { supabase, userId, email, to } = await cronUser();
-    const dryRun = request.nextUrl.searchParams.has("dry");
     let sync: { saved: number; errors: string[] } | null = null;
     if (!dryRun && plaidConfigured()) {
       // A failed sync never blocks the reminders.

@@ -7,7 +7,8 @@ import { firstError, formObject } from "@/lib/form-data";
 import { todayNY } from "@/lib/dates";
 import { runPaymentAlerts } from "@/lib/alerts";
 import { runWeeklyReport } from "@/lib/report";
-import { renderEmail, sendEmail } from "@/lib/email";
+import { renderEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email-send";
 import type { ActionState } from "@/components/form";
 
 const settingsSchema = z.object({

@@ -16,6 +16,16 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      - name: The real app stays behind the login
+        run: npm run test:auth
+      - name: The demo, in a real browser with outside requests blocked
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ""
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ""
+        run: |
+          npx playwright install --with-deps chromium
+          npm run build:demo
+          npm run test:demo
       - name: Start a local Supabase (applies supabase/migrations) for the RLS test
         uses: supabase/setup-cli@v1
         with: { version: latest }

@@ -102,6 +102,15 @@ export async function updateTransactionAmount(supabase: Client, id: string, newA
   if (!tx.import_id) await adjustBalance(supabase, tx.account_id, tx.type as TxType, round2(amount - tx.amount), 1);
 }
 
+export async function editTransaction(supabase: Client, id: string, edit: { merchant: string; amount: number }) {
+  const { data: old, error } = await supabase.from("transactions").select("amount, type").eq("id", id).single();
+  if (error) throw error;
+  const { error: nameError } = await supabase.from("transactions").update({ merchant: edit.merchant }).eq("id", id);
+  if (nameError) throw nameError;
+  if (round2(edit.amount) !== old.amount) await updateTransactionAmount(supabase, id, edit.amount);
+  if (old.type === "expense") await refreshRecurring(supabase, edit.merchant);
+}
+
 export async function deleteTransaction(supabase: Client, id: string) {
   const { data: tx, error } = await supabase
     .from("transactions")

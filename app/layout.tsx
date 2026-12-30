@@ -1,3 +1,4 @@
+import { DemoBanner } from "@/lib/demo-mode";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -40,7 +41,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Applies the theme picked in Settings before the first paint. */}
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.theme;if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}` }} />
       </head>
-      <body className="flex min-h-full flex-col bg-background text-foreground">{children}</body>
+      <body className="flex min-h-full flex-col bg-background text-foreground">
+        <DemoBanner />
+        {children}
+      </body>
     </html>
   );
 }

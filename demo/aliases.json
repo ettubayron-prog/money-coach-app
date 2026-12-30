@@ -1,0 +1,14 @@
+{
+  "@/lib/demo-mode": "./demo/mode.tsx",
+  "@/lib/demo-network": "./demo/network.ts",
+  "@/lib/supabase/server": "./demo/server.ts",
+  "@/lib/supabase/admin": "./demo/admin.ts",
+  "@/lib/supabase/client": "./demo/client.ts",
+  "@/lib/supabase/session": "./demo/session.ts",
+  "@/lib/ai/claude": "./demo/claude.ts",
+  "@/lib/ai/quick-entry": "./demo/quick-entry.ts",
+  "@/lib/plaid": "./demo/plaid.ts",
+  "@/lib/bank-sync": "./demo/bank-sync.ts",
+  "@/lib/email-send": "./demo/email-send.ts",
+  "@/lib/cron": "./demo/cron.ts"
+}

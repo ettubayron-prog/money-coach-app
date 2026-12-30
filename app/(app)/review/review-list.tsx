@@ -1,5 +1,6 @@
 "use client";
 
+import { DEMO } from "@/lib/demo-mode";
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export function ReviewList({ rows, categories }: { rows: Row[]; categories: Cate
         )}
         {blank > 0 && (
           <Button variant="outline" disabled={busy} onClick={() => run(sortPending)}>
-            Sort {blank} with AI
+            Sort {blank} with {DEMO ? "fixed rules" : "AI"}
           </Button>
         )}
       </div>

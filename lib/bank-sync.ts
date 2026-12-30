@@ -1,9 +1,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import { createAdminClient } from "./supabase/admin";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { decryptToken, encryptToken } from "./token-crypto";
-import { exchangePublicToken, getAccounts, PlaidError, removeItem, syncTransactions, type PlaidAccount } from "./plaid";
+import { exchangePublicToken, getAccounts, PlaidError, removeItem, syncTransactions, type PlaidAccount } from "@/lib/plaid";
 import { applySync, syncStart, type AccountMap } from "./plaid-sync";
 import { accountName } from "./account-name";
 

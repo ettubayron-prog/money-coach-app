@@ -1,5 +1,6 @@
 "use client";
 
+import { DEMO, DemoImport } from "@/lib/demo-mode";
 import { useMemo, useState, useTransition } from "react";
 import Papa from "papaparse";
 import type { Account } from "@/lib/types";
@@ -74,7 +75,9 @@ export function ImportClient({ accounts, userId }: { accounts: Pick<Account, "id
       {pending ? (
         <PreviewList preview={pending.preview} accountType={accounts.find((a) => a.id === accountId)?.type} saving={busy} onSave={save} onCancel={() => setPending(null)} />
       ) : mode === "sheet" ? (
-        <SheetImport accountId={accountId} accountType={accounts.find((a) => a.id === accountId)?.type} onPreview={setPending} onMessage={setMessage} />
+        <SheetImport onSample={(type) => setAccountId(accounts.find((a) => a.type === type)?.id ?? accountId)} accountId={accountId} accountType={accounts.find((a) => a.id === accountId)?.type} onPreview={setPending} onMessage={setMessage} />
+      ) : DEMO ? (
+        <p className="text-sm text-muted-foreground">Reading PDFs needs Claude and private file storage, so it is off in the demo. In the real app Claude reads the statement and you check the rows before saving.</p>
       ) : (
         <PdfImport accountId={accountId} userId={userId} onPreview={setPending} onMessage={setMessage} />
       )}
@@ -129,7 +132,8 @@ async function readSheet(file: File): Promise<string[][]> {
   );
 }
 
-function SheetImport({ accountId, accountType, onPreview, onMessage }: {
+function SheetImport({ accountId, accountType, onSample, onPreview, onMessage }: {
+  onSample: (type: "credit" | "checking") => void;
   accountId: string;
   accountType?: string;
   onPreview: (p: Pending) => void;
@@ -181,8 +185,10 @@ function SheetImport({ accountId, accountType, onPreview, onMessage }: {
 
   return (
     <div className="flex flex-col gap-4">
+      <DemoImport onFile={(file, type) => { onSample(type); void onFile(file); }} />
       <input
         type="file"
+        aria-label="Choose a CSV or Excel file"
         accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         onChange={(e) => onFile(e.target.files?.[0])}
         className="text-sm file:mr-3 file:h-10 file:rounded-lg file:border file:bg-background file:px-3"
@@ -283,6 +289,7 @@ function PdfImport({ accountId, userId, onPreview, onMessage }: {
     <div className="flex flex-col gap-3">
       <input
         type="file"
+        aria-label="Choose a PDF statement"
         accept="application/pdf"
         disabled={step !== "idle"}
         onChange={(e) => onFile(e.target.files?.[0])}

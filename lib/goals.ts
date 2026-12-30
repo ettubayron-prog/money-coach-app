@@ -2,6 +2,7 @@
 // you're on pace. Plain functions with no imports, like lib/budget.ts.
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const ceilCents = (n: number) => Math.ceil(Math.round(n * 1_000_000) / 10_000) / 100;
 const DAY = 86_400_000;
 const AVG_MONTH_DAYS = 30.44;
 
@@ -39,8 +40,9 @@ export function goalPlan(
   return {
     remaining,
     daysLeft,
-    perMonth: round2(monthsLeft >= 1 ? remaining / monthsLeft : remaining),
-    perPaycheck: round2(remaining / paychecksLeft),
+    // Rounded up to the cent, so saving this amount every time really gets there.
+    perMonth: monthsLeft >= 1 ? ceilCents(remaining / monthsLeft) : remaining,
+    perPaycheck: ceilCents(remaining / paychecksLeft),
     paychecksLeft,
     status,
     behindBy,

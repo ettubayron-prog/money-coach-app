@@ -12,7 +12,7 @@ vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: "user" } } }) } }) }));
 vi.mock("@/lib/bank-sync", () => ({ listConnections: async () => mocks.connections, syncBank: mocks.syncBank, connectBank: vi.fn(), disconnectBank: vi.fn() }));
 vi.mock("@/lib/plaid", () => ({ plaidConfigured: () => true, plaidEnv: () => "sandbox", createLinkToken: vi.fn(), sandboxPublicToken: vi.fn() }));
-vi.mock("@/lib/email", async (original) => ({ ...(await original<typeof import("../lib/email")>()), sendEmail: mocks.sendEmail }));
+vi.mock("@/lib/email-send", () => ({ emailConfigured: () => true, sendEmail: mocks.sendEmail }));
 
 import { BankStatus } from "../components/bank-status";
 import { runPaymentAlerts } from "../lib/alerts";

@@ -9,6 +9,7 @@ import { addDays } from "@/lib/dates";
 import { CHECKED_ON, INTERNET_TIPS, PHONE_ALTERNATIVES, PHONE_NET, PHONE_TIPS, STUDENT_TIPS } from "@/lib/student-tips";
 import { cn } from "@/lib/utils";
 import { PageHeader, Loading } from "@/components/page-header";
+import { dismissOffer } from "./actions";
 
 export default function SavingsPage() {
   return (
@@ -22,7 +23,7 @@ export default function SavingsPage() {
 }
 
 const KIND_LABEL: Record<Idea["kind"], string> = {
-  offer: "Offer",
+  offer: "Student price",
   overlap: "Overlap",
   price: "Price went up",
   fee: "Fees",
@@ -35,7 +36,7 @@ async function Ideas() {
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub;
   if (!userId) throw new Error("Log in again.");
-  const { subscriptions, perMonth, ideas } = await savingsIdeas(supabase, userId, today);
+  const { subscriptions, perMonth, ideas, dismissed } = await savingsIdeas(supabase, userId, today);
 
   // Phone and internet bills: charges from the last 90 days whose name matches a provider.
   const { data: billTx, error: billErr } = await supabase
@@ -70,9 +71,19 @@ async function Ideas() {
                 </div>
                 <p className="text-xs text-muted-foreground">{idea.detail}</p>
                 {idea.url && (
-                  <a href={idea.url} target="_blank" rel="noopener noreferrer" className="text-xs underline underline-offset-2">
-                    Official page
-                  </a>
+                  <div className="flex items-center justify-between gap-3">
+                    <a href={idea.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-xs underline underline-offset-2">
+                      Official page
+                    </a>
+                    {idea.offerId && (
+                      <form action={dismissOffer}>
+                        <input type="hidden" name="offer_id" value={idea.offerId} />
+                        <button className="min-h-11 text-xs text-muted-foreground underline underline-offset-2" aria-label={`Not for me: ${idea.title}`}>
+                          Not for me
+                        </button>
+                      </form>
+                    )}
+                  </div>
                 )}
               </li>
             ))}
@@ -162,7 +173,7 @@ async function Ideas() {
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Offers catalog</h2>
         <ul className="flex flex-col divide-y overflow-hidden rounded-2xl bg-card shadow-sm">
-          {OFFERS.map((o) => (
+          {OFFERS.filter((o) => !dismissed.includes(o.id)).map((o) => (
             <li key={o.id} className="flex flex-col gap-0.5 p-3">
               <p className="text-sm font-medium">
                 {o.merchant}: {o.offer} · {formatMoney(o.monthlyPrice)}/mo

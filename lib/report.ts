@@ -7,8 +7,9 @@ import { addDays, formatShortDate } from "./dates";
 import { summarizeMonth } from "./budget";
 import { goalPlan } from "./goals";
 import { eventsBetween } from "./schedule";
-import { askForJson, MODEL_MAIN } from "./ai/claude";
-import { renderEmail, sendEmail, type Email, type Section } from "./email";
+import { askForJson, MODEL_MAIN } from "@/lib/ai/claude";
+import { renderEmail, type Email, type Section } from "@/lib/email";
+import { sendEmail } from "@/lib/email-send";
 import { savingsIdeas } from "./savings-ideas";
 
 type Client = SupabaseClient<Database>;

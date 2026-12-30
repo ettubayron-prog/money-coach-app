@@ -1,3 +1,4 @@
+import { DEMO } from "@/lib/demo-mode";
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +33,7 @@ async function AddForms() {
   return (
     <div className="flex flex-col gap-4">
       <QuickEntryForm categories={categories.data} />
+      {DEMO && <p className="-mt-2 text-xs text-muted-foreground">In the demo, fixed rules read this line. The real app uses Claude.</p>}
       <details>
         <summary className="flex h-11 cursor-pointer list-none items-center text-sm text-primary [&::-webkit-details-marker]:hidden">
           Or fill in the details
